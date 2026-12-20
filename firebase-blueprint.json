@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "ShortLink": {
+      "title": "ShortLink",
+      "description": "Short link record stored under q4r.ir slug IDs without login requirement. Never stores plaintext passwords.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$",
+          "description": "Unique custom or random short code matching the document ID."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional human-readable label for the link."
+        },
+        "originalUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000,
+          "pattern": "^https?://\\S+$",
+          "description": "Original destination URL (http or https only)."
+        },
+        "finalUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500,
+          "pattern": "^https?://\\S+$",
+          "description": "Destination URL with UTM parameters appended."
+        },
+        "utmSource": { "type": "string", "maxLength": 100 },
+        "utmMedium": { "type": "string", "maxLength": 100 },
+        "utmCampaign": { "type": "string", "maxLength": 120 },
+        "utmTerm": { "type": "string", "maxLength": 100 },
+        "utmContent": { "type": "string", "maxLength": 120 },
+        "isPinned": { "type": "boolean" },
+        "isPasswordProtected": { "type": "boolean" },
+        "unlockDocId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_-]+$"
+        },
+        "passwordHint": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "originalUrl",
+        "finalUrl",
+        "utmSource",
+        "utmMedium",
+        "utmCampaign",
+        "utmTerm",
+        "utmContent",
+        "isPinned",
+        "isPasswordProtected",
+        "unlockDocId",
+        "passwordHint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicLink": {
+      "title": "PublicLink",
+      "description": "Publicly readable redirect projection for a slug. Contains empty targetUrl when password-protected.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "title": { "type": "string", "maxLength": 120 },
+        "targetUrl": {
+          "type": "string",
+          "maxLength": 2500,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "isPasswordProtected": { "type": "boolean" },
+        "passwordHint": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "targetUrl",
+        "isPasswordProtected",
+        "passwordHint",
+        "updatedAt"
+      ]
+    },
+    "PasswordUnlock": {
+      "title": "PasswordUnlock",
+      "description": "Unguessable document keyed by slug + SHA-256 digest of salted password. Exact get only.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "targetUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500,
+          "pattern": "^https?://\\S+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "targetUrl", "createdAt"]
+    },
+    "ClickEvent": {
+      "title": "ClickEvent",
+      "description": "Immutable click analytics event logged when a visitor opens a short link.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "device": { "type": "string", "enum": ["mobile", "desktop", "tablet"] },
+        "browser": { "type": "string", "maxLength": 40 },
+        "os": { "type": "string", "maxLength": 40 },
+        "referrer": { "type": "string", "maxLength": 120 },
+        "utmSource": { "type": "string", "maxLength": 100 },
+        "utmMedium": { "type": "string", "maxLength": 100 },
+        "utmCampaign": { "type": "string", "maxLength": 120 },
+        "dayKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "isTest": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "device",
+        "browser",
+        "os",
+        "referrer",
+        "utmSource",
+        "utmMedium",
+        "utmCampaign",
+        "dayKey",
+        "isTest",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/links/{slug}": {
+      "schema": { "$ref": "#/entities/ShortLink" },
+      "description": "Short link records keyed by unique slug (no-login mode per user request)."
+    },
+    "/links/{slug}/clicks/{clickId}": {
+      "schema": { "$ref": "#/entities/ClickEvent" },
+      "description": "Append-only click analytics events for each short link."
+    },
+    "/publicLinks/{slug}": {
+      "schema": { "$ref": "#/entities/PublicLink" },
+      "description": "Public get-only redirect metadata without leaking locked target URLs."
+    },
+    "/passwordUnlocks/{unlockId}": {
+      "schema": { "$ref": "#/entities/PasswordUnlock" },
+      "description": "Hashed password unlock lookup documents. Exact get only."
+    }
+  }
+}

@@ -1,0 +1,365 @@
+import type { Timestamp } from 'firebase/firestore';
+
+export const SHORT_DOMAIN = 'q4r.ir';
+export const SHORT_BASE_URL = `https://${SHORT_DOMAIN}`;
+
+// Validation constants synchronized with firebase-blueprint.json
+export const FIELD_LIMITS = {
+  slugMin: 3,
+  slugMax: 40,
+  titleMax: 120,
+  originalUrlMax: 2000,
+  finalUrlMax: 2500,
+  utmSourceMax: 100,
+  utmMediumMax: 100,
+  utmCampaignMax: 120,
+  utmTermMax: 100,
+  utmContentMax: 120,
+  passwordHintMax: 120,
+  browserMax: 40,
+  osMax: 40,
+  referrerMax: 120,
+} as const;
+
+export const SLUG_REGEX = /^[a-zA-Z0-9_-]{3,40}$/;
+export const URL_REGEX = /^https?:\/\/\S+$/;
+
+export const RESERVED_SLUGS = new Set([
+  'api',
+  'admin',
+  'login',
+  'logout',
+  'dashboard',
+  'settings',
+  'analytics',
+  'about',
+  'privacy',
+  'terms',
+  'favicon',
+  'robots',
+  'sitemap',
+  '_next',
+]);
+
+export interface UtmParams {
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  utmTerm: string;
+  utmContent: string;
+}
+
+export interface ShortLink extends UtmParams {
+  slug: string;
+  title: string;
+  originalUrl: string;
+  finalUrl: string;
+  isPinned: boolean;
+  isPasswordProtected: boolean;
+  unlockDocId: string;
+  passwordHint: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface PublicLink {
+  slug: string;
+  title: string;
+  targetUrl: string;
+  isPasswordProtected: boolean;
+  passwordHint: string;
+  updatedAt: Timestamp | null;
+}
+
+export interface ClickEvent {
+  id: string;
+  slug: string;
+  device: 'mobile' | 'desktop' | 'tablet';
+  browser: string;
+  os: string;
+  referrer: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  dayKey: string;
+  isTest: boolean;
+  createdAt: Timestamp | null;
+}
+
+export interface LinkFormInput extends UtmParams {
+  slug: string;
+  title: string;
+  originalUrl: string;
+  isPinned: boolean;
+  isPasswordProtected: boolean;
+  password: string;
+  passwordHint: string;
+}
+
+export function sanitizeSlugInput(value: string): string {
+  return value
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, FIELD_LIMITS.slugMax);
+}
+
+export function validateSlug(slug: string): string | null {
+  if (!slug) return 'آدرس کوتاه را وارد کنید یا روی گزینه تصادفی بزنید.';
+  if (slug.length < FIELD_LIMITS.slugMin) return 'آدرس کوتاه باید حداقل ۳ کاراکتر باشد.';
+  if (slug.length > FIELD_LIMITS.slugMax) return 'آدرس کوتاه نباید بیشتر از ۴۰ کاراکتر باشد.';
+  if (!SLUG_REGEX.test(slug)) return 'فقط حروف انگلیسی، اعداد، خط تیره (-) و زیرخط (_) مجاز است.';
+  if (RESERVED_SLUGS.has(slug.toLowerCase())) return 'این نام رزرو شده است. آدرس دیگری انتخاب کنید.';
+  return null;
+}
+
+export function generateRandomSlug(length = 6): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
+export function normalizeAndValidateUrl(rawInput: string): { url: string | null; error: string | null } {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { url: null, error: 'آدرس لینک مقصد را وارد کنید.' };
+  }
+
+  let candidate = trimmed;
+  if (!/^https?:\/\//i.test(candidate)) {
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+      return { url: null, error: 'فقط لینک‌های با پروتکل http:// یا https:// مجاز هستند.' };
+    }
+    candidate = `https://${candidate}`;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { url: null, error: 'فقط لینک‌های http و https پشتیبانی می‌شوند.' };
+    }
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return { url: null, error: 'دامنه لینک مقصد معتبر نیست.' };
+    }
+    const serialized = parsed.toString();
+    if (serialized.length > FIELD_LIMITS.originalUrlMax || !URL_REGEX.test(serialized)) {
+      return { url: null, error: 'طول لینک مقصد بیش از حد مجاز است.' };
+    }
+    return { url: serialized, error: null };
+  } catch {
+    return { url: null, error: 'فرمت لینک مقصد معتبر نیست. مثال: https://example.com' };
+  }
+}
+
+export function isSafeHttpUrl(url: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function buildFinalUrlWithUtm(originalUrl: string, utm: UtmParams): string {
+  const base = originalUrl.trim();
+  if (!isSafeHttpUrl(base)) return base;
+  try {
+    const parsed = new URL(base);
+    const entries: [string, string][] = [
+      ['utm_source', utm.utmSource.trim().slice(0, FIELD_LIMITS.utmSourceMax)],
+      ['utm_medium', utm.utmMedium.trim().slice(0, FIELD_LIMITS.utmMediumMax)],
+      ['utm_campaign', utm.utmCampaign.trim().slice(0, FIELD_LIMITS.utmCampaignMax)],
+      ['utm_term', utm.utmTerm.trim().slice(0, FIELD_LIMITS.utmTermMax)],
+      ['utm_content', utm.utmContent.trim().slice(0, FIELD_LIMITS.utmContentMax)],
+    ];
+    for (const [key, val] of entries) {
+      if (val) {
+        parsed.searchParams.set(key, val);
+      }
+    }
+    return parsed.toString().slice(0, FIELD_LIMITS.finalUrlMax);
+  } catch {
+    return base.slice(0, FIELD_LIMITS.finalUrlMax);
+  }
+}
+
+export function hasAnyUtm(link: UtmParams): boolean {
+  return Boolean(
+    link.utmSource.trim() ||
+      link.utmMedium.trim() ||
+      link.utmCampaign.trim() ||
+      link.utmTerm.trim() ||
+      link.utmContent.trim()
+  );
+}
+
+export async function deriveUnlockDocId(slug: string, password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(`${slug}:q4r:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const hashHex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${slug}__${hashHex.slice(0, 32)}`;
+}
+
+export function formatShortUrl(slug: string): string {
+  return `${SHORT_BASE_URL}/${slug}`;
+}
+
+export function formatDisplayShortUrl(slug: string): string {
+  return `${SHORT_DOMAIN}/${slug}`;
+}
+
+export function getDayKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatPersianDate(ts: Timestamp | Date | null | undefined): string {
+  if (!ts) return 'همین الان';
+  const date = ts instanceof Date ? ts : typeof ts.toDate === 'function' ? ts.toDate() : new Date();
+  try {
+    return new Intl.DateTimeFormat('fa-IR', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(date);
+  } catch {
+    return getDayKey(date);
+  }
+}
+
+export function formatPersianDateTime(ts: Timestamp | Date | null | undefined): string {
+  if (!ts) return 'همین الان';
+  const date = ts instanceof Date ? ts : typeof ts.toDate === 'function' ? ts.toDate() : new Date();
+  try {
+    return new Intl.DateTimeFormat('fa-IR', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return getDayKey(date);
+  }
+}
+
+export function formatNumberFa(num: number): string {
+  try {
+    return new Intl.NumberFormat('fa-IR').format(num);
+  } catch {
+    return String(num);
+  }
+}
+
+export function formatDayLabelFa(dayKey: string): string {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  if (!y || !m || !d) return dayKey;
+  const date = new Date(y, m - 1, d);
+  try {
+    return new Intl.DateTimeFormat('fa-IR', {
+      month: 'short',
+      day: 'numeric',
+    }).format(date);
+  } catch {
+    return dayKey;
+  }
+}
+
+export function parseClientEnvironment(targetUrl?: string): {
+  device: 'mobile' | 'desktop' | 'tablet';
+  browser: string;
+  os: string;
+  referrer: string;
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  dayKey: string;
+} {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  let device: 'mobile' | 'desktop' | 'tablet' = 'desktop';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) {
+    device = 'tablet';
+  } else if (/Mobile|Android|iPhone|iPod|Opera Mini|IEMobile/i.test(ua)) {
+    device = 'mobile';
+  }
+
+  let browser = 'Other';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+
+  let os = 'Other';
+  if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  let referrer = 'direct';
+  if (typeof document !== 'undefined' && document.referrer) {
+    try {
+      const refUrl = new URL(document.referrer);
+      referrer = refUrl.hostname.replace(/^www\./, '').slice(0, FIELD_LIMITS.referrerMax) || 'direct';
+    } catch {
+      referrer = 'direct';
+    }
+  }
+
+  let utmSource = '';
+  let utmMedium = '';
+  let utmCampaign = '';
+  if (targetUrl && isSafeHttpUrl(targetUrl)) {
+    try {
+      const parsed = new URL(targetUrl);
+      utmSource = (parsed.searchParams.get('utm_source') || '').slice(0, FIELD_LIMITS.utmSourceMax);
+      utmMedium = (parsed.searchParams.get('utm_medium') || '').slice(0, FIELD_LIMITS.utmMediumMax);
+      utmCampaign = (parsed.searchParams.get('utm_campaign') || '').slice(0, FIELD_LIMITS.utmCampaignMax);
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  return {
+    device,
+    browser: browser.slice(0, FIELD_LIMITS.browserMax),
+    os: os.slice(0, FIELD_LIMITS.osMax),
+    referrer,
+    utmSource,
+    utmMedium,
+    utmCampaign,
+    dayKey: getDayKey(new Date()),
+  };
+}
+
+export function extractDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+export const UTM_PRESETS = [
+  { id: 'instagram', label: 'اینستاگرام', source: 'instagram', medium: 'social', campaign: 'bio_link' },
+  { id: 'telegram', label: 'تلگرام', source: 'telegram', medium: 'channel', campaign: 'post' },
+  { id: 'linkedin', label: 'لینکدین', source: 'linkedin', medium: 'social', campaign: 'share' },
+  { id: 'email', label: 'خبرنامه ایمیلی', source: 'newsletter', medium: 'email', campaign: 'campaign' },
+] as const;
+
+export const DEVICE_LABELS_FA: Record<'mobile' | 'desktop' | 'tablet', string> = {
+  mobile: 'موبایل',
+  desktop: 'دسکتاپ',
+  tablet: 'تبلت',
+};

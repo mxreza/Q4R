@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Helpers ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 3 && slug.size() <= 40 && slug.matches('^[a-zA-Z0-9_-]{3,40}$');
+    }
+
+    function isValidUrl(url, minLen, maxLen) {
+      return url is string && url.size() >= minLen && url.size() <= maxLen && url.matches('^https?://\\S+$');
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidShortLink(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'title', 'originalUrl', 'finalUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'originalUrl', 'finalUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.title is string && data.title.size() <= 120
+        && isValidUrl(data.originalUrl, 10, 2000)
+        && isValidUrl(data.finalUrl, 10, 2500)
+        && data.utmSource is string && data.utmSource.size() <= 100
+        && data.utmMedium is string && data.utmMedium.size() <= 100
+        && data.utmCampaign is string && data.utmCampaign.size() <= 120
+        && data.utmTerm is string && data.utmTerm.size() <= 100
+        && data.utmContent is string && data.utmContent.size() <= 120
+        && data.isPinned is bool
+        && data.isPasswordProtected is bool
+        && data.unlockDocId is string && data.unlockDocId.size() <= 128
+        && data.unlockDocId.matches('^$|^[a-zA-Z0-9_-]+$')
+        && (data.isPasswordProtected ? data.unlockDocId.size() >= 10 : data.unlockDocId == '')
+        && data.passwordHint is string && data.passwordHint.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicLink(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'title', 'targetUrl', 'isPasswordProtected', 'passwordHint', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'targetUrl', 'isPasswordProtected', 'passwordHint', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.title is string && data.title.size() <= 120
+        && data.isPasswordProtected is bool
+        && data.targetUrl is string && data.targetUrl.size() <= 2500
+        && (data.isPasswordProtected
+            ? data.targetUrl == ''
+            : isValidUrl(data.targetUrl, 10, 2500))
+        && data.passwordHint is string && data.passwordHint.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPasswordUnlock(data) {
+      return data.keys().hasAll(['slug', 'targetUrl', 'createdAt'])
+        && data.keys().hasOnly(['slug', 'targetUrl', 'createdAt'])
+        && isValidSlug(data.slug)
+        && isValidUrl(data.targetUrl, 10, 2500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClick(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'device', 'browser', 'os', 'referrer',
+          'utmSource', 'utmMedium', 'utmCampaign', 'dayKey', 'isTest', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'device', 'browser', 'os', 'referrer',
+          'utmSource', 'utmMedium', 'utmCampaign', 'dayKey', 'isTest', 'createdAt'
+        ])
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.device in ['mobile', 'desktop', 'tablet']
+        && data.browser is string && data.browser.size() <= 40
+        && data.os is string && data.os.size() <= 40
+        && data.referrer is string && data.referrer.size() <= 120
+        && data.utmSource is string && data.utmSource.size() <= 100
+        && data.utmMedium is string && data.utmMedium.size() <= 100
+        && data.utmCampaign is string && data.utmCampaign.size() <= 120
+        && data.dayKey is string && data.dayKey.size() == 10 && data.dayKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.isTest is bool
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- /links/{slug} (No-login mode per user request) ----------
+    match /links/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isValidSlug(slug)
+        && isValidShortLink(incoming(), slug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/publicLinks/$(slug))
+        && (!incoming().isPasswordProtected
+            || existsAfter(/databases/$(database)/documents/passwordUnlocks/$(incoming().unlockDocId)));
+
+      allow update: if isValidSlug(slug)
+        && isValidShortLink(incoming(), slug)
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt'])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'originalUrl', 'finalUrl',
+              'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+              'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint', 'updatedAt'
+            ])
+            && (!incoming().isPasswordProtected
+                || existsAfter(/databases/$(database)/documents/passwordUnlocks/$(incoming().unlockDocId)))
+          )
+        );
+
+      allow delete: if isValidSlug(slug);
+
+      // ---------- /links/{slug}/clicks/{clickId} (Append-only click logs) ----------
+      match /clicks/{clickId} {
+        allow get: if isValidSlug(slug) && isValidId(clickId);
+        allow list: if resource.data.slug == slug;
+
+        allow create: if isValidSlug(slug)
+          && isValidId(clickId)
+          && isValidClick(incoming(), slug)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/publicLinks/$(slug));
+
+        allow update: if false;
+        allow delete: if isValidSlug(slug) && isValidId(clickId);
+      }
+    }
+
+    // ---------- /publicLinks/{slug} (Public redirect lookup) ----------
+    match /publicLinks/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if false;
+
+      allow create: if isValidSlug(slug)
+        && isValidPublicLink(incoming(), slug)
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/links/$(slug));
+
+      allow update: if isValidSlug(slug)
+        && isValidPublicLink(incoming(), slug)
+        && incoming().slug == existing().slug
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'targetUrl', 'isPasswordProtected', 'passwordHint', 'updatedAt'
+        ])
+        && exists(/databases/$(database)/documents/links/$(slug));
+
+      allow delete: if isValidSlug(slug)
+        && exists(/databases/$(database)/documents/links/$(slug));
+    }
+
+    // ---------- /passwordUnlocks/{unlockId} (Hashed password lookup) ----------
+    match /passwordUnlocks/{unlockId} {
+      allow get: if isValidId(unlockId);
+      allow list: if false;
+
+      allow create: if isValidId(unlockId)
+        && isValidPasswordUnlock(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/links/$(incoming().slug));
+
+      allow update: if false;
+      allow delete: if isValidId(unlockId);
+    }
+  }
+}

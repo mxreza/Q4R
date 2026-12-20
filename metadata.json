@@ -1,0 +1,6 @@
+{
+  "name": "q4r.ir — کوتاه‌کننده لینک",
+  "description": "ابزار حرفه‌ای کوتاه کردن لینک روی دامین q4r.ir با آدرس دلخواه و تصادفی، رمزگذاری، سازنده UTM، گزارش کلیک و کیوآرکد.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
