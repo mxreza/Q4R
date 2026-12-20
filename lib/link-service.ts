@@ -11,6 +11,7 @@ import {
   addDoc,
   serverTimestamp,
   updateDoc,
+  Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestore-errors';
@@ -37,10 +38,11 @@ export async function checkSlugAvailable(slug: string): Promise<boolean> {
   }
 }
 
-export async function fetchAllLinks(): Promise<ShortLink[]> {
+export async function fetchAllLinks(ownerId: string): Promise<ShortLink[]> {
+  if (!ownerId) return [];
   const path = 'links';
   try {
-    const q = query(collection(db, path), limit(100));
+    const q = query(collection(db, path), where('ownerId', '==', ownerId), limit(100));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ ...(d.data() as ShortLink), slug: d.id }));
   } catch (error) {
@@ -83,7 +85,10 @@ export async function fetchLinkClicks(slug: string, maxRows = 250): Promise<Clic
   }
 }
 
-export async function createShortLink(input: LinkFormInput): Promise<void> {
+export async function createShortLink(ownerId: string, input: LinkFormInput): Promise<void> {
+  if (!ownerId) {
+    throw new Error('Authentication required');
+  }
   const slug = input.slug.trim();
   const title = input.title.trim().slice(0, FIELD_LIMITS.titleMax);
   const originalUrl = input.originalUrl.trim().slice(0, FIELD_LIMITS.originalUrlMax);
@@ -110,8 +115,11 @@ export async function createShortLink(input: LinkFormInput): Promise<void> {
   const linkRef = doc(db, 'links', slug);
   const publicRef = doc(db, 'publicLinks', slug);
 
+  const expiresAtValue = input.expiresAt ? Timestamp.fromDate(input.expiresAt) : null;
+
   batch.set(linkRef, {
     slug,
+    ownerId,
     title,
     originalUrl,
     finalUrl,
@@ -124,6 +132,7 @@ export async function createShortLink(input: LinkFormInput): Promise<void> {
     isPasswordProtected: input.isPasswordProtected,
     unlockDocId,
     passwordHint,
+    expiresAt: expiresAtValue,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -134,6 +143,7 @@ export async function createShortLink(input: LinkFormInput): Promise<void> {
     targetUrl: input.isPasswordProtected ? '' : finalUrl,
     isPasswordProtected: input.isPasswordProtected,
     passwordHint,
+    expiresAt: expiresAtValue,
     updatedAt: serverTimestamp(),
   });
 
@@ -141,6 +151,7 @@ export async function createShortLink(input: LinkFormInput): Promise<void> {
     const unlockRef = doc(db, 'passwordUnlocks', unlockDocId);
     batch.set(unlockRef, {
       slug,
+      ownerId,
       targetUrl: finalUrl,
       createdAt: serverTimestamp(),
     });
@@ -192,6 +203,7 @@ export async function updateShortLink(
       }
       batch.set(doc(db, 'passwordUnlocks', nextUnlockDocId), {
         slug,
+        ownerId: existing.ownerId,
         targetUrl: finalUrl,
         createdAt: serverTimestamp(),
       });
@@ -202,6 +214,8 @@ export async function updateShortLink(
       batch.delete(doc(db, 'passwordUnlocks', existing.unlockDocId));
     }
   }
+
+  const expiresAtValue = input.expiresAt ? Timestamp.fromDate(input.expiresAt) : null;
 
   batch.update(linkRef, {
     title,
@@ -216,6 +230,7 @@ export async function updateShortLink(
     isPasswordProtected: input.isPasswordProtected,
     unlockDocId: nextUnlockDocId,
     passwordHint,
+    expiresAt: expiresAtValue,
     updatedAt: serverTimestamp(),
   });
 
@@ -224,6 +239,7 @@ export async function updateShortLink(
     targetUrl: input.isPasswordProtected ? '' : finalUrl,
     isPasswordProtected: input.isPasswordProtected,
     passwordHint,
+    expiresAt: expiresAtValue,
     updatedAt: serverTimestamp(),
   });
 

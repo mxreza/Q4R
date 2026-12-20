@@ -49,8 +49,26 @@ export interface UtmParams {
   utmContent: string;
 }
 
+export type ExpirationPreset = 'never' | '1d' | '3d' | '7d' | '30d';
+
+export interface ExpirationOption {
+  id: ExpirationPreset;
+  label: string;
+  shortLabel: string;
+  durationMs: number | null;
+}
+
+export const EXPIRATION_OPTIONS: readonly ExpirationOption[] = [
+  { id: 'never', label: 'دائمی (بدون انقضا)', shortLabel: 'دائمی', durationMs: null },
+  { id: '1d', label: '۱ روز', shortLabel: '۱ روز', durationMs: 24 * 60 * 60 * 1000 },
+  { id: '3d', label: '۳ روز', shortLabel: '۳ روز', durationMs: 3 * 24 * 60 * 60 * 1000 },
+  { id: '7d', label: '۱ هفته', shortLabel: '۱ هفته', durationMs: 7 * 24 * 60 * 60 * 1000 },
+  { id: '30d', label: '۱ ماه', shortLabel: '۱ ماه', durationMs: 30 * 24 * 60 * 60 * 1000 },
+] as const;
+
 export interface ShortLink extends UtmParams {
   slug: string;
+  ownerId: string;
   title: string;
   originalUrl: string;
   finalUrl: string;
@@ -58,6 +76,7 @@ export interface ShortLink extends UtmParams {
   isPasswordProtected: boolean;
   unlockDocId: string;
   passwordHint: string;
+  expiresAt?: Timestamp | null;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
@@ -68,6 +87,7 @@ export interface PublicLink {
   targetUrl: string;
   isPasswordProtected: boolean;
   passwordHint: string;
+  expiresAt?: Timestamp | null;
   updatedAt: Timestamp | null;
 }
 
@@ -94,6 +114,7 @@ export interface LinkFormInput extends UtmParams {
   isPasswordProtected: boolean;
   password: string;
   passwordHint: string;
+  expiresAt: Date | null;
 }
 
 export function sanitizeSlugInput(value: string): string {
@@ -259,6 +280,55 @@ export function formatNumberFa(num: number): string {
   } catch {
     return String(num);
   }
+}
+
+export function computeExpiresAt(preset: ExpirationPreset, fromMs = Date.now()): Date | null {
+  const option = EXPIRATION_OPTIONS.find((item) => item.id === preset);
+  if (!option || option.durationMs === null) return null;
+  return new Date(fromMs + option.durationMs);
+}
+
+export function getExpirationPresetLabel(preset: ExpirationPreset): string {
+  return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? 'دائمی';
+}
+
+export function toMillisSafe(ts: Timestamp | Date | null | undefined): number | null {
+  if (!ts) return null;
+  if (ts instanceof Date) return ts.getTime();
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.toDate === 'function') return ts.toDate().getTime();
+  return null;
+}
+
+export function isLinkExpired(expiresAt: Timestamp | Date | null | undefined, nowMs = Date.now()): boolean {
+  const ms = toMillisSafe(expiresAt);
+  if (ms === null) return false;
+  return ms <= nowMs;
+}
+
+export function formatRemainingTimeFa(
+  expiresAt: Timestamp | Date | null | undefined,
+  nowMs = Date.now()
+): string | null {
+  const ms = toMillisSafe(expiresAt);
+  if (ms === null) return null;
+  const diff = ms - nowMs;
+  if (diff <= 0) return 'منقضی‌شده';
+
+  const minute = 60 * 1000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+
+  if (diff < hour) {
+    const mins = Math.max(1, Math.ceil(diff / minute));
+    return `${formatNumberFa(mins)} دقیقه مانده`;
+  }
+  if (diff < day) {
+    const hours = Math.ceil(diff / hour);
+    return `${formatNumberFa(hours)} ساعت مانده`;
+  }
+  const days = Math.ceil(diff / day);
+  return `${formatNumberFa(days)} روز مانده`;
 }
 
 export function formatDayLabelFa(dayKey: string): string {

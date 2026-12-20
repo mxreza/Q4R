@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, ExternalLink, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Clock, ExternalLink, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import {
   SLUG_REGEX,
   formatDisplayShortUrl,
+  formatPersianDateTime,
+  isLinkExpired,
   isSafeHttpUrl,
   type PublicLink,
 } from '@/lib/link-utils';
@@ -19,7 +21,7 @@ interface RedirectGateProps {
   slug: string;
 }
 
-type GateState = 'loading' | 'not_found' | 'locked' | 'redirecting' | 'error';
+type GateState = 'loading' | 'not_found' | 'expired' | 'locked' | 'redirecting' | 'error';
 
 export function RedirectGate({ slug }: RedirectGateProps) {
   const isSlugValid = SLUG_REGEX.test(slug);
@@ -45,6 +47,11 @@ export function RedirectGate({ slug }: RedirectGateProps) {
           return;
         }
         setMeta(publicDoc);
+
+        if (isLinkExpired(publicDoc.expiresAt)) {
+          setState('expired');
+          return;
+        }
 
         if (publicDoc.isPasswordProtected) {
           setState('locked');
@@ -138,6 +145,31 @@ export function RedirectGate({ slug }: RedirectGateProps) {
         {state === 'not_found' && (
           <div className="text-center space-y-4">
             <p className="text-sm font-medium text-stone-800 dark:text-[#ece6e3]">لینک پیدا نشد</p>
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white linkly-btn-glow rounded-full transition-all"
+            >
+              <span>بازگشت</span>
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
+
+        {state === 'expired' && (
+          <div className="text-center space-y-4">
+            <div className="mx-auto w-11 h-11 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-stone-900 dark:text-white">
+                این لینک منقضی شده است
+              </p>
+              {meta?.expiresAt && (
+                <p className="text-xs text-stone-500 dark:text-[#a89f9b]">
+                  زمان انقضا: {formatPersianDateTime(meta.expiresAt)}
+                </p>
+              )}
+            </div>
             <Link
               href="/"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white linkly-btn-glow rounded-full transition-all"

@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   BarChart3,
   Check,
+  Clock,
   Copy,
   Link2,
   Lock,
@@ -18,13 +19,15 @@ import {
   formatDisplayShortUrl,
   formatNumberFa,
   formatPersianDate,
+  formatRemainingTimeFa,
   formatShortUrl,
   hasAnyUtm,
+  isLinkExpired,
   type ShortLink,
 } from '@/lib/link-utils';
 import { InlineQr } from './inline-qr';
 
-export type LinkFilter = 'all' | 'pinned' | 'protected' | 'utm';
+export type LinkFilter = 'all' | 'pinned' | 'protected' | 'expired' | 'utm';
 export type LinkSort = 'pinned_newest' | 'most_clicks' | 'oldest';
 
 interface LinksTableProps {
@@ -43,6 +46,7 @@ const FILTER_TABS: { id: LinkFilter; label: string }[] = [
   { id: 'all', label: 'همه' },
   { id: 'pinned', label: 'پین‌شده' },
   { id: 'protected', label: 'رمزدار' },
+  { id: 'expired', label: 'منقضی' },
   { id: 'utm', label: 'UTM' },
 ];
 
@@ -78,12 +82,19 @@ export function LinksTable({
   const [filter, setFilter] = useState<LinkFilter>('all');
   const [sort, setSort] = useState<LinkSort>('pinned_newest');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 60 * 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const filteredLinks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = links.filter((item) => {
       if (filter === 'pinned' && !item.isPinned) return false;
       if (filter === 'protected' && !item.isPasswordProtected) return false;
+      if (filter === 'expired' && !isLinkExpired(item.expiresAt, nowMs)) return false;
       if (filter === 'utm' && !hasAnyUtm(item)) return false;
       if (!q) return true;
       return (
@@ -112,7 +123,7 @@ export function LinksTable({
       const tb = b.createdAt?.toMillis?.() ?? 0;
       return ta - tb;
     });
-  }, [links, searchQuery, filter, sort, clickCounts]);
+  }, [links, searchQuery, filter, sort, clickCounts, nowMs]);
 
   const handleCopy = async (slug: string) => {
     try {
@@ -229,13 +240,15 @@ export function LinksTable({
                   const letter = (domain[0] || 'L').toUpperCase();
                   const isCopied = copiedSlug === link.slug;
                   const utmActive = hasAnyUtm(link);
+                  const expired = isLinkExpired(link.expiresAt, nowMs);
+                  const remainingLabel = formatRemainingTimeFa(link.expiresAt, nowMs);
 
                   return (
                     <tr
                       key={link.slug}
                       className={`transition-colors hover:bg-orange-50/40 dark:hover:bg-[#221714] ${
                         link.isPinned ? 'bg-orange-50/55 dark:bg-[#f97316]/[0.07]' : ''
-                      }`}
+                      } ${expired ? 'opacity-75' : ''}`}
                     >
                       {/* Short Link + round Copy button */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
@@ -318,20 +331,41 @@ export function LinksTable({
 
                       {/* Status indicator */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        {link.isPasswordProtected ? (
-                          <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-[#e4b64c]">
-                            <span>رمزدار</span>
-                            <span className="w-7 h-7 rounded-full bg-amber-500/15 flex items-center justify-center">
-                              <Lock className="w-3.5 h-3.5" />
+                        {expired ? (
+                          <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-600 dark:text-rose-400">
+                            <span>منقضی‌شده</span>
+                            <span className="w-7 h-7 rounded-full bg-rose-500/15 flex items-center justify-center">
+                              <Clock className="w-3.5 h-3.5" />
                             </span>
                           </span>
+                        ) : link.isPasswordProtected ? (
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-[#e4b64c]">
+                              <span>رمزدار</span>
+                              <span className="w-7 h-7 rounded-full bg-amber-500/15 flex items-center justify-center">
+                                <Lock className="w-3.5 h-3.5" />
+                              </span>
+                            </span>
+                            {remainingLabel && (
+                              <span className="text-[10px] text-stone-400 dark:text-[#a89f9b]">
+                                {remainingLabel}
+                              </span>
+                            )}
+                          </div>
                         ) : (
-                          <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-[#1eb036]">
-                            <span>فعال</span>
-                            <span className="w-7 h-7 rounded-full bg-emerald-500/15 flex items-center justify-center">
-                              <Link2 className="w-3.5 h-3.5" />
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-[#1eb036]">
+                              <span>فعال</span>
+                              <span className="w-7 h-7 rounded-full bg-emerald-500/15 flex items-center justify-center">
+                                <Link2 className="w-3.5 h-3.5" />
+                              </span>
                             </span>
-                          </span>
+                            {remainingLabel && (
+                              <span className="text-[10px] text-stone-400 dark:text-[#a89f9b]">
+                                {remainingLabel}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </td>
 

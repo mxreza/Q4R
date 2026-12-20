@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { FirebaseProvider } from '@/components/firebase-provider';
 
 export const metadata: Metadata = {
   title: 'q4r.ir — کوتاه‌کننده لینک',
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
         className="font-sans bg-[#fffaf7] dark:bg-[#0f0a0a] text-stone-900 dark:text-[#d4ccc9] antialiased transition-colors duration-200"
       >
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <ErrorBoundary>
+          <FirebaseProvider>{children}</FirebaseProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

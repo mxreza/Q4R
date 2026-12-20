@@ -2,12 +2,17 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { AlertCircle, Clock, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import {
+  EXPIRATION_OPTIONS,
   FIELD_LIMITS,
   buildFinalUrlWithUtm,
+  computeExpiresAt,
   formatDisplayShortUrl,
+  formatPersianDateTime,
+  isLinkExpired,
   normalizeAndValidateUrl,
+  type ExpirationPreset,
   type ShortLink,
 } from '@/lib/link-utils';
 import { updateShortLink } from '@/lib/link-service';
@@ -36,12 +41,16 @@ function EditLinkForm({
   const [utmTerm, setUtmTerm] = useState(link.utmTerm);
   const [utmContent, setUtmContent] = useState(link.utmContent);
   const [isPinned, setIsPinned] = useState(link.isPinned);
+  const [expirationChoice, setExpirationChoice] = useState<'keep' | ExpirationPreset>(
+    link.expiresAt ? 'keep' : 'never'
+  );
   const [isPasswordProtected, setIsPasswordProtected] = useState(link.isPasswordProtected);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordHint, setPasswordHint] = useState(link.passwordHint);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const currentlyExpired = isLinkExpired(link.expiresAt);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +89,13 @@ function EditLinkForm({
 
     setSaving(true);
     try {
+      const nextExpiresAt =
+        expirationChoice === 'keep'
+          ? link.expiresAt
+            ? link.expiresAt.toDate()
+            : null
+          : computeExpiresAt(expirationChoice);
+
       await updateShortLink(link, {
         title,
         originalUrl: validUrl,
@@ -92,6 +108,7 @@ function EditLinkForm({
         isPasswordProtected,
         password: password.trim(),
         passwordHint,
+        expiresAt: nextExpiresAt,
       });
       await onUpdated();
       onClose();
@@ -237,6 +254,60 @@ function EditLinkForm({
             />
           </div>
         )}
+      </div>
+
+      <div className="pt-3 border-t border-stone-100 dark:border-[#2c1f1c] space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-[#d4ccc9]">
+            <Clock className="w-3.5 h-3.5 text-[#f97316]" />
+            <span>مدت زمان انقضا</span>
+          </span>
+          {link.expiresAt && (
+            <span
+              className={`text-[11px] ${
+                currentlyExpired
+                  ? 'text-rose-500 font-medium'
+                  : 'text-stone-500 dark:text-[#a89f9b]'
+              }`}
+            >
+              {currentlyExpired ? 'منقضی‌شده در ' : 'انقضای فعلی: '}
+              {formatPersianDateTime(link.expiresAt)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {link.expiresAt && (
+            <button
+              type="button"
+              onClick={() => setExpirationChoice('keep')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap ${
+                expirationChoice === 'keep'
+                  ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white border-transparent'
+                  : 'bg-stone-50 dark:bg-[#120c0b] text-stone-700 dark:text-[#d4ccc9] border-stone-200 dark:border-[#342622] hover:border-[#f97316]/50'
+              }`}
+            >
+              تاریخ فعلی
+            </button>
+          )}
+          {EXPIRATION_OPTIONS.map((option) => {
+            const active = expirationChoice === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setExpirationChoice(option.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white border-transparent'
+                    : 'bg-stone-50 dark:bg-[#120c0b] text-stone-700 dark:text-[#d4ccc9] border-stone-200 dark:border-[#342622] hover:border-[#f97316]/50'
+                }`}
+              >
+                {option.shortLabel}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error && (

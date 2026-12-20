@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
+  Clock,
   Copy,
   ExternalLink,
   Eye,
@@ -18,30 +19,47 @@ import {
   Link2,
 } from 'lucide-react';
 import {
+  EXPIRATION_OPTIONS,
   FIELD_LIMITS,
   SHORT_DOMAIN,
   UTM_PRESETS,
   buildFinalUrlWithUtm,
+  computeExpiresAt,
   formatDisplayShortUrl,
+  formatPersianDateTime,
   formatShortUrl,
   generateRandomSlug,
+  getExpirationPresetLabel,
   normalizeAndValidateUrl,
   sanitizeSlugInput,
   validateSlug,
+  type ExpirationPreset,
   type ShortLink,
 } from '@/lib/link-utils';
 import { checkSlugAvailable, createShortLink } from '@/lib/link-service';
 import { getFriendlyErrorMessage } from '@/lib/firestore-errors';
 
 interface LinkCreatorProps {
-  onCreated: (slug: string) => Promise<void> | void;
+  ownerId: string | null;
+  signingIn?: boolean;
+  authError?: string | null;
+  onRequireAuth: () => Promise<string | null>;
+  onCreated: (slug: string, ownerId: string) => Promise<void> | void;
   onOpenQr: (link: Pick<ShortLink, 'slug' | 'title' | 'originalUrl'>) => void;
   onOpenReport: (slug: string) => void;
 }
 
 type SlugStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 
-export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorProps) {
+export function LinkCreator({
+  ownerId,
+  signingIn = false,
+  authError = null,
+  onRequireAuth,
+  onCreated,
+  onOpenQr,
+  onOpenReport,
+}: LinkCreatorProps) {
   const [originalUrl, setOriginalUrl] = useState('');
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -51,9 +69,11 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
   const [autoPaste, setAutoPaste] = useState(false);
   const [showSlug, setShowSlug] = useState(false);
   const [showSecurity, setShowSecurity] = useState(false);
+  const [showExpiration, setShowExpiration] = useState(false);
   const [showUtm, setShowUtm] = useState(false);
 
   const [isPinned, setIsPinned] = useState(false);
+  const [expiration, setExpiration] = useState<ExpirationPreset>('never');
   const [isPasswordProtected, setIsPasswordProtected] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -72,6 +92,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
     title: string;
     originalUrl: string;
     finalUrl: string;
+    expiresAt: Date | null;
   } | null>(null);
   const [copiedCreated, setCopiedCreated] = useState(false);
 
@@ -220,6 +241,14 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
 
     setSubmitting(true);
     try {
+      let activeOwnerId = ownerId;
+      if (!activeOwnerId) {
+        activeOwnerId = await onRequireAuth();
+        if (!activeOwnerId) {
+          return;
+        }
+      }
+
       const available = await checkSlugAvailable(finalSlug);
       if (!available) {
         setShowSlug(true);
@@ -230,7 +259,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
       }
 
       const cleanTitle = title.trim().slice(0, FIELD_LIMITS.titleMax);
-      await createShortLink({
+      const expiresAt = computeExpiresAt(expiration);
+      await createShortLink(activeOwnerId, {
         slug: finalSlug,
         title: cleanTitle,
         originalUrl: validUrl,
@@ -243,6 +273,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
         isPasswordProtected,
         password: password.trim(),
         passwordHint,
+        expiresAt,
       });
 
       const createdFinalUrl = buildFinalUrlWithUtm(validUrl, {
@@ -258,6 +289,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
         title: cleanTitle,
         originalUrl: validUrl,
         finalUrl: createdFinalUrl,
+        expiresAt,
       });
 
       setOriginalUrl('');
@@ -267,14 +299,16 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
       setSlugMessage(null);
       setShowSlug(false);
       setShowSecurity(false);
+      setShowExpiration(false);
       setShowUtm(false);
       setIsPinned(false);
+      setExpiration('never');
       setIsPasswordProtected(false);
       setPassword('');
       setPasswordHint('');
       handleClearUtm();
 
-      await onCreated(finalSlug);
+      await onCreated(finalSlug, activeOwnerId);
     } catch (error) {
       setFormError(getFriendlyErrorMessage(error));
     } finally {
@@ -295,7 +329,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           لینک‌های بلندت رو کوتاه کن :)
         </motion.h1>
         <p className="mt-3 text-sm sm:text-base text-stone-500 dark:text-[#a89f9b] max-w-lg mx-auto">
-          سریع، ساده و بدون نیاز به ورود روی دامین{' '}
+          لینک‌های کوتاه و اختصاصی روی دامین{' '}
           <span dir="ltr" className="font-mono text-stone-800 dark:text-[#ece6e3] font-medium">
             {SHORT_DOMAIN}
           </span>
@@ -324,13 +358,19 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           />
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || signingIn}
             className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 text-sm font-semibold text-white linkly-btn-glow disabled:opacity-60 rounded-full transition-all whitespace-nowrap shrink-0"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? '...' : 'کوتاه کن!'}</span>
+            {(submitting || signingIn) && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{signingIn ? 'ورود...' : submitting ? '...' : 'کوتاه کن!'}</span>
           </button>
         </div>
+
+        {!ownerId && (
+          <p className="text-center text-xs text-stone-500 dark:text-[#a89f9b]">
+            با زدن «کوتاه کن!» ابتدا با گوگل وارد می‌شوید و بلافاصله لینک کوتاه نمایش داده می‌شود.
+          </p>
+        )}
 
         {/* Auto-paste switch */}
         <div className="flex items-center justify-center gap-2.5 pt-1">
@@ -397,6 +437,21 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           >
             <Lock className="w-3.5 h-3.5" />
             <span>رمزدار</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowExpiration((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
+              expiration !== 'never' || showExpiration
+                ? 'bg-[#f97316]/10 dark:bg-[#f97316]/20 text-[#ea580c] dark:text-orange-300 border-[#f97316]/40'
+                : 'bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>
+              {expiration === 'never' ? 'انقضا' : `انقضا: ${getExpirationPresetLabel(expiration)}`}
+            </span>
           </button>
 
           <button
@@ -543,6 +598,51 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           )}
         </AnimatePresence>
 
+        {/* Expiration panel */}
+        <AnimatePresence initial={false}>
+          {showExpiration && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="p-4 bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#3f2e29] rounded-2xl space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  <Clock className="w-3.5 h-3.5 text-[#f97316]" />
+                  <span>مدت زمان انقضای لینک</span>
+                </span>
+                <span className="text-[11px] text-stone-500 dark:text-[#a89f9b]">
+                  {expiration === 'never'
+                    ? 'لینک بدون محدودیت زمانی فعال می‌ماند'
+                    : `پس از ${getExpirationPresetLabel(expiration)} غیرفعال می‌شود`}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {EXPIRATION_OPTIONS.map((option) => {
+                  const active = expiration === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setExpiration(option.id)}
+                      className={`px-3.5 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white border-transparent'
+                          : 'bg-stone-50 dark:bg-[#17100f] text-stone-700 dark:text-[#d4ccc9] border-stone-200 dark:border-[#3f2e29] hover:border-[#f97316]/50'
+                      }`}
+                    >
+                      {option.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* UTM Builder panel */}
         <AnimatePresence initial={false}>
           {showUtm && (
@@ -637,10 +737,10 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           )}
         </AnimatePresence>
 
-        {formError && (
+        {(formError || authError) && (
           <div className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 rounded-xl">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{formError}</span>
+            <span>{formError || authError}</span>
           </div>
         )}
       </form>
@@ -668,6 +768,12 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               <p dir="ltr" className="text-xs font-mono text-stone-500 dark:text-[#a89f9b] truncate mt-0.5">
                 {lastCreated.finalUrl}
               </p>
+              {lastCreated.expiresAt && (
+                <p className="inline-flex items-center gap-1 text-[11px] text-[#ea580c] dark:text-orange-300 mt-1">
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span>انقضا: {formatPersianDateTime(lastCreated.expiresAt)}</span>
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">

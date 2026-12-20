@@ -2,7 +2,7 @@
   "entities": {
     "ShortLink": {
       "title": "ShortLink",
-      "description": "Short link record stored under q4r.ir slug IDs without login requirement. Never stores plaintext passwords.",
+      "description": "Private short link record owned by a signed-in user under q4r.ir slug IDs. Never stores plaintext passwords.",
       "type": "object",
       "properties": {
         "slug": {
@@ -11,6 +11,13 @@
           "maxLength": 40,
           "pattern": "^[a-zA-Z0-9_-]{3,40}$",
           "description": "Unique custom or random short code matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID of the link owner."
         },
         "title": {
           "type": "string",
@@ -44,11 +51,17 @@
           "pattern": "^$|^[a-zA-Z0-9_-]+$"
         },
         "passwordHint": { "type": "string", "maxLength": 120 },
+        "expiresAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Optional expiration timestamp. Null or absent means permanent."
+        },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "slug",
+        "ownerId",
         "title",
         "originalUrl",
         "finalUrl",
@@ -67,7 +80,7 @@
     },
     "PublicLink": {
       "title": "PublicLink",
-      "description": "Publicly readable redirect projection for a slug. Contains empty targetUrl when password-protected.",
+      "description": "Publicly readable redirect projection for a slug. Never exposes ownerId and contains empty targetUrl when password-protected.",
       "type": "object",
       "properties": {
         "slug": {
@@ -84,6 +97,11 @@
         },
         "isPasswordProtected": { "type": "boolean" },
         "passwordHint": { "type": "string", "maxLength": 120 },
+        "expiresAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Optional expiration timestamp for public redirect gating."
+        },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -97,7 +115,7 @@
     },
     "PasswordUnlock": {
       "title": "PasswordUnlock",
-      "description": "Unguessable document keyed by slug + SHA-256 digest of salted password. Exact get only.",
+      "description": "Unguessable document keyed by slug + SHA-256 digest of salted password. Exact get only; owner-only delete.",
       "type": "object",
       "properties": {
         "slug": {
@@ -105,6 +123,12 @@
           "minLength": 3,
           "maxLength": 40,
           "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "targetUrl": {
           "type": "string",
@@ -114,7 +138,7 @@
         },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["slug", "targetUrl", "createdAt"]
+      "required": ["slug", "ownerId", "targetUrl", "createdAt"]
     },
     "ClickEvent": {
       "title": "ClickEvent",
@@ -161,19 +185,19 @@
   "firestore": {
     "/links/{slug}": {
       "schema": { "$ref": "#/entities/ShortLink" },
-      "description": "Short link records keyed by unique slug (no-login mode per user request)."
+      "description": "Private short link records owned by authenticated users and keyed by unique slug."
     },
     "/links/{slug}/clicks/{clickId}": {
       "schema": { "$ref": "#/entities/ClickEvent" },
-      "description": "Append-only click analytics events for each short link."
+      "description": "Append-only click analytics events readable and deletable only by the link owner."
     },
     "/publicLinks/{slug}": {
       "schema": { "$ref": "#/entities/PublicLink" },
-      "description": "Public get-only redirect metadata without leaking locked target URLs."
+      "description": "Public get-only redirect metadata without leaking ownerId or locked target URLs."
     },
     "/passwordUnlocks/{unlockId}": {
       "schema": { "$ref": "#/entities/PasswordUnlock" },
-      "description": "Hashed password unlock lookup documents. Exact get only."
+      "description": "Hashed password unlock lookup documents. Exact get only; owner-scoped create and delete."
     }
   }
 }
