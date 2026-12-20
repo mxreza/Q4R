@@ -47,12 +47,12 @@ const FILTER_TABS: { id: LinkFilter; label: string }[] = [
 ];
 
 const MONOGRAM_COLORS = [
-  'bg-sky-500 text-white',
+  'bg-orange-500 text-white',
+  'bg-red-500 text-white',
   'bg-rose-500 text-white',
-  'bg-indigo-500 text-white',
-  'bg-emerald-500 text-white',
   'bg-amber-500 text-white',
-  'bg-violet-500 text-white',
+  'bg-emerald-500 text-white',
+  'bg-stone-600 text-white',
 ];
 
 function getDomainBadgeColor(domain: string): string {
@@ -134,7 +134,7 @@ export function LinksTable({
       {links.length > 0 && (
         <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#181e29] border border-slate-200 dark:border-[#252d3d]">
+            <div className="flex items-center gap-1 p-1 rounded-full bg-stone-100 dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622]">
               {FILTER_TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -142,8 +142,8 @@ export function LinksTable({
                   onClick={() => setFilter(tab.id)}
                   className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
                     filter === tab.id
-                      ? 'bg-[#144ee3] text-white'
-                      : 'text-slate-600 dark:text-[#98a2b3] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white'
+                      : 'text-stone-600 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -154,13 +154,13 @@ export function LinksTable({
 
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#6f7787] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-stone-400 dark:text-[#7d726e] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجو در لینک‌ها..."
-                className="w-full pr-8 pl-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6f7787] bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#252d3d] rounded-full focus:border-[#144ee3] focus:outline-none transition-colors"
+                className="w-full pr-8 pl-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622] rounded-full focus:border-[#f97316] focus:outline-none transition-colors"
               />
             </div>
 
@@ -168,7 +168,7 @@ export function LinksTable({
               aria-label="مرتب‌سازی"
               value={sort}
               onChange={(e) => setSort(e.target.value as LinkSort)}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#c9ced6] bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#252d3d] rounded-full focus:border-[#144ee3] focus:outline-none shrink-0"
+              className="px-3 py-1.5 text-xs font-medium text-stone-700 dark:text-[#d4ccc9] bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622] rounded-full focus:border-[#f97316] focus:outline-none shrink-0"
             >
               <option value="pinned_newest">جدیدترین</option>
               <option value="most_clicks">پربازدیدترین</option>
@@ -178,12 +178,12 @@ export function LinksTable({
         </div>
       )}
 
-      {/* Linkly-style Table Container */}
-      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-[#1c2433] bg-white/95 dark:bg-[#111622]/90 backdrop-blur-sm">
+      {/* Table Container */}
+      <div className="rounded-xl overflow-hidden border border-stone-200 dark:border-[#2a1f1c] bg-white/95 dark:bg-[#17100f]/90 backdrop-blur-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse min-w-[780px]">
             <thead>
-              <tr className="bg-slate-100/90 dark:bg-[#181e29] text-slate-700 dark:text-[#c9ced6] text-xs font-semibold">
+              <tr className="bg-orange-50/70 dark:bg-[#1f1614] text-stone-700 dark:text-[#d4ccc9] text-xs font-semibold">
                 <th className="py-3.5 px-4 text-right whitespace-nowrap">لینک کوتاه</th>
                 <th className="py-3.5 px-4 text-right whitespace-nowrap">لینک اصلی</th>
                 <th className="py-3.5 px-3 text-center whitespace-nowrap">کیوآرکد</th>
@@ -193,7 +193,7 @@ export function LinksTable({
                   <button
                     type="button"
                     onClick={toggleDateSort}
-                    className="inline-flex items-center gap-1 hover:text-[#144ee3] dark:hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 hover:text-[#ea580c] dark:hover:text-orange-300 transition-colors"
                   >
                     <span>تاریخ</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -203,19 +203,19 @@ export function LinksTable({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100 dark:divide-[#1c2433]">
+            <tbody className="divide-y divide-stone-100 dark:divide-[#2a1f1c]">
               {loading ? (
                 [1, 2, 3].map((row) => (
                   <tr key={row} className="animate-pulse">
                     <td colSpan={7} className="py-4 px-4">
-                      <div className="h-6 bg-slate-100 dark:bg-[#181e29] rounded-md w-full" />
+                      <div className="h-6 bg-stone-100 dark:bg-[#1f1614] rounded-md w-full" />
                     </td>
                   </tr>
                 ))
               ) : filteredLinks.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-14 px-6 text-center">
-                    <p className="text-sm text-slate-500 dark:text-[#8b94a5]">
+                    <p className="text-sm text-stone-500 dark:text-[#a89f9b]">
                       {links.length === 0
                         ? 'اولین لینک خود را در نوار بالا کوتاه کنید'
                         : 'لینکی با این فیلتر پیدا نشد'}
@@ -233,8 +233,8 @@ export function LinksTable({
                   return (
                     <tr
                       key={link.slug}
-                      className={`transition-colors hover:bg-slate-50 dark:hover:bg-[#181f2e] ${
-                        link.isPinned ? 'bg-blue-50/40 dark:bg-[#144ee3]/[0.06]' : ''
+                      className={`transition-colors hover:bg-orange-50/40 dark:hover:bg-[#221714] ${
+                        link.isPinned ? 'bg-orange-50/55 dark:bg-[#f97316]/[0.07]' : ''
                       }`}
                     >
                       {/* Short Link + round Copy button */}
@@ -245,7 +245,7 @@ export function LinksTable({
                             target="_blank"
                             rel="noopener noreferrer"
                             dir="ltr"
-                            className="font-mono text-xs sm:text-[13px] font-medium text-slate-800 dark:text-[#c9ced6] hover:text-[#144ee3] dark:hover:text-blue-400 transition-colors"
+                            className="font-mono text-xs sm:text-[13px] font-medium text-stone-800 dark:text-[#d4ccc9] hover:text-[#ea580c] dark:hover:text-orange-400 transition-colors"
                           >
                             https://{formatDisplayShortUrl(link.slug)}
                           </a>
@@ -254,7 +254,7 @@ export function LinksTable({
                             onClick={() => handleCopy(link.slug)}
                             title={isCopied ? 'کپی شد' : 'کپی لینک'}
                             aria-label={`کپی ${formatDisplayShortUrl(link.slug)}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 dark:bg-[#1f2636] hover:bg-slate-200 dark:hover:bg-[#2a3347] text-slate-600 dark:text-[#c9ced6] transition-colors shrink-0"
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] text-stone-600 dark:text-[#d4ccc9] transition-colors shrink-0"
                           >
                             {isCopied ? (
                               <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -279,13 +279,13 @@ export function LinksTable({
                           <div className="min-w-0">
                             <p
                               dir="ltr"
-                              className="text-xs font-mono text-slate-600 dark:text-[#98a2b3] truncate"
+                              className="text-xs font-mono text-stone-600 dark:text-[#a89f9b] truncate"
                               title={link.originalUrl}
                             >
                               {link.originalUrl}
                             </p>
                             {(link.title || utmActive) && (
-                              <p className="text-[11px] text-slate-400 dark:text-[#6f7787] truncate mt-0.5">
+                              <p className="text-[11px] text-stone-400 dark:text-[#7d726e] truncate mt-0.5">
                                 {link.title}
                                 {link.title && utmActive ? ' · ' : ''}
                                 {utmActive ? `UTM${link.utmSource ? `: ${link.utmSource}` : ''}` : ''}
@@ -309,14 +309,14 @@ export function LinksTable({
                         <button
                           type="button"
                           onClick={() => onOpenReport(link)}
-                          className="font-mono text-xs sm:text-sm font-medium text-slate-800 dark:text-[#e2e8f0] hover:text-[#144ee3] dark:hover:text-blue-400 tabular-nums transition-colors"
+                          className="font-mono text-xs sm:text-sm font-medium text-stone-800 dark:text-[#ece6e3] hover:text-[#ea580c] dark:hover:text-orange-400 tabular-nums transition-colors"
                           title="مشاهده گزارش کلیک"
                         >
                           {formatNumberFa(clicks)}
                         </button>
                       </td>
 
-                      {/* Status indicator matching Linkly screenshot */}
+                      {/* Status indicator */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         {link.isPasswordProtected ? (
                           <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-[#e4b64c]">
@@ -336,7 +336,7 @@ export function LinksTable({
                       </td>
 
                       {/* Date */}
-                      <td className="py-3.5 px-4 text-center text-xs text-slate-500 dark:text-[#8b94a5] whitespace-nowrap tabular-nums">
+                      <td className="py-3.5 px-4 text-center text-xs text-stone-500 dark:text-[#a89f9b] whitespace-nowrap tabular-nums">
                         {formatPersianDate(link.createdAt)}
                       </td>
 
@@ -350,8 +350,8 @@ export function LinksTable({
                             aria-label={link.isPinned ? 'برداشتن پین' : 'پین'}
                             className={`p-1.5 rounded-full transition-colors ${
                               link.isPinned
-                                ? 'text-[#eb568e] bg-[#eb568e]/15'
-                                : 'text-slate-400 dark:text-[#8b94a5] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222a3a]'
+                                ? 'text-[#f97316] bg-[#f97316]/15'
+                                : 'text-stone-400 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a]'
                             }`}
                           >
                             <Pin className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export function LinksTable({
                             onClick={() => onOpenReport(link)}
                             title="گزارش کلیک"
                             aria-label="گزارش کلیک"
-                            className="p-1.5 text-slate-400 dark:text-[#8b94a5] hover:text-[#144ee3] dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-[#222a3a] rounded-full transition-colors"
+                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-[#ea580c] dark:hover:text-orange-400 hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
                           >
                             <BarChart3 className="w-3.5 h-3.5" />
                           </button>
@@ -370,7 +370,7 @@ export function LinksTable({
                             onClick={() => onEdit(link)}
                             title="ویرایش"
                             aria-label="ویرایش"
-                            className="p-1.5 text-slate-400 dark:text-[#8b94a5] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222a3a] rounded-full transition-colors"
+                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -379,7 +379,7 @@ export function LinksTable({
                             onClick={() => onDelete(link)}
                             title="حذف"
                             aria-label="حذف"
-                            className="p-1.5 text-slate-400 dark:text-[#8b94a5] hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors"
+                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

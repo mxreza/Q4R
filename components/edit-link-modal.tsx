@@ -103,12 +103,12 @@ function EditLinkForm({
   };
 
   const inputClass =
-    'w-full px-3.5 py-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none';
+    'w-full px-3.5 py-2.5 text-sm text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none';
 
   return (
     <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
       <div>
-        <label htmlFor="edit-title" className="block text-xs font-medium text-slate-700 dark:text-[#c9ced6] mb-1.5">
+        <label htmlFor="edit-title" className="block text-xs font-medium text-stone-700 dark:text-[#d4ccc9] mb-1.5">
           عنوان
         </label>
         <input
@@ -122,7 +122,7 @@ function EditLinkForm({
       </div>
 
       <div>
-        <label htmlFor="edit-url" className="block text-xs font-medium text-slate-700 dark:text-[#c9ced6] mb-1.5">
+        <label htmlFor="edit-url" className="block text-xs font-medium text-stone-700 dark:text-[#d4ccc9] mb-1.5">
           مقصد
         </label>
         <input
@@ -136,7 +136,7 @@ function EditLinkForm({
         />
       </div>
 
-      <div className="pt-3 border-t border-slate-100 dark:border-[#232b3c]">
+      <div className="pt-3 border-t border-stone-100 dark:border-[#2c1f1c]">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             type="text"
@@ -145,7 +145,7 @@ function EditLinkForm({
             onChange={(e) => setUtmSource(e.target.value)}
             placeholder="utm_source"
             maxLength={FIELD_LIMITS.utmSourceMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+            className="w-full px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
           />
           <input
             type="text"
@@ -154,7 +154,7 @@ function EditLinkForm({
             onChange={(e) => setUtmMedium(e.target.value)}
             placeholder="utm_medium"
             maxLength={FIELD_LIMITS.utmMediumMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+            className="w-full px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
           />
           <input
             type="text"
@@ -163,7 +163,7 @@ function EditLinkForm({
             onChange={(e) => setUtmCampaign(e.target.value)}
             placeholder="utm_campaign"
             maxLength={FIELD_LIMITS.utmCampaignMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+            className="w-full px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
           />
           <input
             type="text"
@@ -172,7 +172,7 @@ function EditLinkForm({
             onChange={(e) => setUtmTerm(e.target.value)}
             placeholder="utm_term"
             maxLength={FIELD_LIMITS.utmTermMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+            className="w-full px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
           />
           <input
             type="text"
@@ -181,28 +181,28 @@ function EditLinkForm({
             onChange={(e) => setUtmContent(e.target.value)}
             placeholder="utm_content"
             maxLength={FIELD_LIMITS.utmContentMax}
-            className="sm:col-span-2 w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+            className="sm:col-span-2 w-full px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="pt-3 border-t border-slate-100 dark:border-[#232b3c] space-y-3">
-        <label className="flex items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200 cursor-pointer">
+      <div className="pt-3 border-t border-stone-100 dark:border-[#2c1f1c] space-y-3">
+        <label className="flex items-center gap-2.5 text-sm text-stone-800 dark:text-stone-200 cursor-pointer">
           <input
             type="checkbox"
             checked={isPinned}
             onChange={(e) => setIsPinned(e.target.checked)}
-            className="w-4 h-4 accent-[#144ee3] rounded"
+            className="w-4 h-4 accent-[#ea580c] rounded"
           />
           <span>پین</span>
         </label>
 
-        <label className="flex items-center gap-2.5 text-sm text-slate-800 dark:text-slate-200 cursor-pointer">
+        <label className="flex items-center gap-2.5 text-sm text-stone-800 dark:text-stone-200 cursor-pointer">
           <input
             type="checkbox"
             checked={isPasswordProtected}
             onChange={(e) => setIsPasswordProtected(e.target.checked)}
-            className="w-4 h-4 accent-[#144ee3] rounded"
+            className="w-4 h-4 accent-[#ea580c] rounded"
           />
           <span>رمزدار</span>
         </label>
@@ -216,13 +216,13 @@ function EditLinkForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={link.isPasswordProtected ? 'رمز جدید (اختیاری)' : 'رمز عبور'}
-                className="w-full pl-9 pr-3 py-2 text-sm font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                className="w-full pl-9 pr-3 py-2 text-sm font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-white"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -233,7 +233,7 @@ function EditLinkForm({
               onChange={(e) => setPasswordHint(e.target.value)}
               placeholder="راهنمای رمز (اختیاری)"
               maxLength={FIELD_LIMITS.passwordHintMax}
-              className="w-full px-3 py-2 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#2a3347] rounded-xl focus:border-[#144ee3] focus:outline-none"
+              className="w-full px-3 py-2 text-sm text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#342622] rounded-xl focus:border-[#f97316] focus:outline-none"
             />
           </div>
         )}
@@ -246,11 +246,11 @@ function EditLinkForm({
         </div>
       )}
 
-      <div className="pt-3 border-t border-slate-100 dark:border-[#232b3c] flex items-center justify-end gap-2">
+      <div className="pt-3 border-t border-stone-100 dark:border-[#2c1f1c] flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#c9ced6] bg-slate-100 dark:bg-[#1f2636] hover:bg-slate-200 dark:hover:bg-[#2a3347] rounded-full transition-colors"
+          className="px-4 py-2 text-sm font-medium text-stone-700 dark:text-[#d4ccc9] bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] rounded-full transition-colors"
         >
           انصراف
         </button>
@@ -284,14 +284,14 @@ export function EditLinkModal({ link, onClose, onUpdated }: EditLinkModalProps) 
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl bg-white dark:bg-[#141a26] border border-slate-200 dark:border-[#2a3347] rounded-2xl overflow-hidden my-auto"
+            className="w-full max-w-xl bg-white dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl overflow-hidden my-auto"
           >
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#232b3c] flex items-center justify-between gap-4">
+            <div className="px-6 py-4 border-b border-stone-200 dark:border-[#2c1f1c] flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h2 id="edit-link-title" className="text-base font-bold text-slate-900 dark:text-white">
+                <h2 id="edit-link-title" className="text-base font-bold text-stone-900 dark:text-white">
                   ویرایش
                 </h2>
-                <p dir="ltr" className="text-xs font-mono text-[#144ee3] dark:text-blue-400 mt-0.5 truncate">
+                <p dir="ltr" className="text-xs font-mono text-[#ea580c] dark:text-orange-400 mt-0.5 truncate">
                   {formatDisplayShortUrl(link.slug)}
                 </p>
               </div>
@@ -299,7 +299,7 @@ export function EditLinkModal({ link, onClose, onUpdated }: EditLinkModalProps) 
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
-                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222a3a] rounded-full transition-colors"
+                className="p-1.5 text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

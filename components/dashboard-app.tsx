@@ -187,15 +187,15 @@ export function DashboardApp() {
   );
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#f8fafc] dark:bg-[#0b101b] linkly-bg-pattern overflow-x-clip transition-colors duration-200">
-      {/* Subtle floating dark diamond shapes matching screenshot */}
+    <div className="relative min-h-screen flex flex-col bg-[#fffaf7] dark:bg-[#0f0a0a] linkly-bg-pattern overflow-x-clip transition-colors duration-200">
+      {/* Subtle floating diamond shapes matching layout */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-16 -left-24 w-72 h-72 rounded-[3rem] rotate-45 bg-slate-200/35 dark:bg-[#111827]/70 blur-[1px]"
+        className="pointer-events-none fixed top-16 -left-24 w-72 h-72 rounded-[3rem] rotate-45 bg-orange-200/35 dark:bg-[#221513]/70 blur-[1px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed bottom-12 -right-24 w-80 h-80 rounded-[3.5rem] rotate-12 bg-slate-200/30 dark:bg-[#0f1624]/75 blur-[1px]"
+        className="pointer-events-none fixed bottom-12 -right-24 w-80 h-80 rounded-[3.5rem] rotate-12 bg-red-200/25 dark:bg-[#1c1211]/75 blur-[1px]"
       />
 
       {/* Floating vertical theme switch (desktop) */}
@@ -218,8 +218,8 @@ export function DashboardApp() {
             onClick={() => setView('home')}
             className={`px-4 py-2 text-xs sm:text-sm font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
               view === 'home'
-                ? 'bg-slate-900 dark:bg-[#181e29] text-white border-slate-900 dark:border-[#353c4a]'
-                : 'text-slate-600 dark:text-[#c9ced6] border-slate-200 dark:border-[#2a3140] hover:border-slate-400 dark:hover:border-[#4b5568]'
+                ? 'bg-stone-900 dark:bg-[#1f1614] text-white border-stone-900 dark:border-[#3f2e29]'
+                : 'text-stone-600 dark:text-[#d4ccc9] border-stone-200 dark:border-[#342622] hover:border-stone-400 dark:hover:border-[#594038]'
             }`}
           >
             لینک‌ها{links.length > 0 ? ` (${formatNumberFa(links.length)})` : ''}
@@ -231,7 +231,7 @@ export function DashboardApp() {
             className={`px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
               view === 'analytics'
                 ? 'text-white linkly-btn-glow'
-                : 'text-slate-700 dark:text-white bg-slate-200/80 dark:bg-[#181e29] border border-slate-200 dark:border-[#353c4a] hover:bg-slate-300/70 dark:hover:bg-[#222a3a]'
+                : 'text-stone-700 dark:text-white bg-orange-100/70 dark:bg-[#1f1614] border border-orange-200/80 dark:border-[#3f2e29] hover:bg-orange-200/60 dark:hover:bg-[#291d1a]'
             }`}
           >
             گزارش کلی
@@ -242,7 +242,7 @@ export function DashboardApp() {
             type="button"
             onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
             aria-label="تغییر تم"
-            className="md:hidden p-2 rounded-full border border-slate-200 dark:border-[#353c4a] bg-white dark:bg-[#181e29] text-slate-700 dark:text-[#c9ced6]"
+            className="md:hidden p-2 rounded-full border border-stone-200 dark:border-[#3f2e29] bg-white dark:bg-[#1f1614] text-stone-700 dark:text-[#d4ccc9]"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -325,7 +325,7 @@ export function DashboardApp() {
               className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full shadow-md whitespace-nowrap ${
                 toast.tone === 'error'
                   ? 'bg-rose-600 text-white'
-                  : 'bg-slate-900 dark:bg-[#181e29] text-white border border-slate-700 dark:border-[#353c4a]'
+                  : 'bg-stone-900 dark:bg-[#1f1614] text-white border border-stone-700 dark:border-[#3f2e29]'
               }`}
             >
               {toast.tone === 'error' ? (

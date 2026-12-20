@@ -28,14 +28,14 @@ export class ErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div
-          className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-[#0b101b] p-6"
+          className="min-h-screen flex items-center justify-center bg-[#fffaf7] dark:bg-[#0f0a0a] p-6"
           dir="rtl"
         >
-          <div className="max-w-sm w-full bg-white dark:bg-[#141a26] border border-slate-200 dark:border-[#2a3347] rounded-2xl p-8 text-center">
+          <div className="max-w-sm w-full bg-white dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl p-8 text-center">
             <div className="mx-auto w-11 h-11 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center mb-4">
               <AlertCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-5">
+            <h2 className="text-base font-semibold text-stone-900 dark:text-white mb-5">
               خطا در نمایش صفحه
             </h2>
             <button

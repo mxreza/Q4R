@@ -284,7 +284,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      {/* Bold Linkly-style gradient headline */}
+      {/* Bold gradient headline */}
       <div className="text-center mb-8">
         <motion.h1
           initial={{ opacity: 0, y: 10 }}
@@ -294,9 +294,9 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
         >
           لینک‌های بلندت رو کوتاه کن :)
         </motion.h1>
-        <p className="mt-3 text-sm sm:text-base text-slate-500 dark:text-[#98a2b3] max-w-lg mx-auto">
+        <p className="mt-3 text-sm sm:text-base text-stone-500 dark:text-[#a89f9b] max-w-lg mx-auto">
           سریع، ساده و بدون نیاز به ورود روی دامین{' '}
-          <span dir="ltr" className="font-mono text-slate-800 dark:text-slate-200 font-medium">
+          <span dir="ltr" className="font-mono text-stone-800 dark:text-[#ece6e3] font-medium">
             {SHORT_DOMAIN}
           </span>
         </p>
@@ -304,8 +304,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
 
       {/* Main glowing pill URL input */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-2 p-1.5 sm:p-2 rounded-full border-2 border-slate-200 dark:border-[#353c4a] bg-white dark:bg-[#181e29] linkly-input-shadow focus-within:border-[#144ee3] dark:focus-within:border-[#144ee3] transition-colors">
-          <div className="pr-2.5 pl-1 text-slate-400 dark:text-[#8b94a5] shrink-0" aria-hidden="true">
+        <div className="flex items-center gap-2 p-1.5 sm:p-2 rounded-full border-2 border-stone-200 dark:border-[#3f2e29] bg-white dark:bg-[#1f1614] linkly-input-shadow focus-within:border-[#f97316] dark:focus-within:border-[#f97316] transition-colors">
+          <div className="pr-2.5 pl-1 text-stone-400 dark:text-[#a89f9b] shrink-0" aria-hidden="true">
             <Link2 className="w-5 h-5" />
           </div>
           <input
@@ -320,7 +320,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             placeholder="https://example.com/your-long-link"
             aria-label="لینک مقصد"
             maxLength={FIELD_LIMITS.originalUrlMax}
-            className="flex-1 min-w-0 py-2.5 px-2 text-sm sm:text-base font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6f7787] bg-transparent focus:outline-none"
+            className="flex-1 min-w-0 py-2.5 px-2 text-sm sm:text-base font-mono text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-transparent focus:outline-none"
           />
           <button
             type="submit"
@@ -332,7 +332,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           </button>
         </div>
 
-        {/* Auto-paste switch matching screenshot */}
+        {/* Auto-paste switch */}
         <div className="flex items-center justify-center gap-2.5 pt-1">
           <button
             type="button"
@@ -341,8 +341,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             onClick={() => void handleToggleAutoPaste()}
             className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${
               autoPaste
-                ? 'bg-[#144ee3]'
-                : 'bg-slate-200 dark:bg-[#252c3b] border border-slate-300 dark:border-[#353c4a]'
+                ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316]'
+                : 'bg-stone-200 dark:bg-[#2c1f1c] border border-stone-300 dark:border-[#3f2e29]'
             }`}
           >
             <span
@@ -351,7 +351,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               }`}
             />
           </button>
-          <span className="text-xs text-slate-600 dark:text-[#98a2b3] select-none">
+          <span className="text-xs text-stone-600 dark:text-[#a89f9b] select-none">
             چسباندن خودکار از کلیپ‌بورد
           </span>
         </div>
@@ -363,8 +363,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             onClick={() => setShowSlug((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
               showSlug || slug
-                ? 'bg-[#144ee3]/10 dark:bg-[#144ee3]/20 text-[#144ee3] dark:text-blue-300 border-[#144ee3]/40'
-                : 'bg-white/70 dark:bg-[#181e29]/80 text-slate-600 dark:text-[#98a2b3] border-slate-200 dark:border-[#2a3140] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#f97316]/10 dark:bg-[#f97316]/20 text-[#ea580c] dark:text-orange-300 border-[#f97316]/40'
+                : 'bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white'
             }`}
           >
             <Link2 className="w-3.5 h-3.5" />
@@ -374,7 +374,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
           <button
             type="button"
             onClick={handleGenerateRandom}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border bg-white/70 dark:bg-[#181e29]/80 text-slate-600 dark:text-[#98a2b3] border-slate-200 dark:border-[#2a3140] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             <Shuffle className="w-3.5 h-3.5" />
             <span>تصادفی</span>
@@ -391,8 +391,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
               isPasswordProtected || showSecurity
-                ? 'bg-[#eb568e]/10 dark:bg-[#eb568e]/20 text-[#c0265f] dark:text-pink-300 border-[#eb568e]/40'
-                : 'bg-white/70 dark:bg-[#181e29]/80 text-slate-600 dark:text-[#98a2b3] border-slate-200 dark:border-[#2a3140] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#ef4444]/10 dark:bg-[#ef4444]/20 text-[#dc2626] dark:text-red-300 border-[#ef4444]/40'
+                : 'bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white'
             }`}
           >
             <Lock className="w-3.5 h-3.5" />
@@ -404,8 +404,8 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             onClick={() => setShowUtm((v) => !v)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
               hasUtmValues || showUtm
-                ? 'bg-[#a353aa]/10 dark:bg-[#a353aa]/20 text-[#7e22ce] dark:text-purple-300 border-[#a353aa]/40'
-                : 'bg-white/70 dark:bg-[#181e29]/80 text-slate-600 dark:text-[#98a2b3] border-slate-200 dark:border-[#2a3140] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#fb923c]/15 dark:bg-[#fb923c]/20 text-[#c2410c] dark:text-orange-200 border-[#fb923c]/45'
+                : 'bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white'
             }`}
           >
             <Tag className="w-3.5 h-3.5" />
@@ -418,7 +418,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
               isPinned
                 ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40'
-                : 'bg-white/70 dark:bg-[#181e29]/80 text-slate-600 dark:text-[#98a2b3] border-slate-200 dark:border-[#2a3140] hover:text-slate-900 dark:hover:text-white'
+                : 'bg-white/75 dark:bg-[#1f1614]/80 text-stone-600 dark:text-[#a89f9b] border-stone-200 dark:border-[#342622] hover:text-stone-900 dark:hover:text-white'
             }`}
           >
             <Pin className="w-3.5 h-3.5" />
@@ -439,9 +439,9 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               <div>
                 <div
                   dir="ltr"
-                  className="flex items-center bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#353c4a] rounded-xl overflow-hidden focus-within:border-[#144ee3] transition-colors"
+                  className="flex items-center bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#3f2e29] rounded-xl overflow-hidden focus-within:border-[#f97316] transition-colors"
                 >
-                  <span className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-[#8b94a5] bg-slate-100 dark:bg-[#111622] border-r border-slate-200 dark:border-[#353c4a] select-none whitespace-nowrap">
+                  <span className="px-3 py-2 text-xs font-mono text-stone-500 dark:text-[#a89f9b] bg-stone-100 dark:bg-[#17100f] border-r border-stone-200 dark:border-[#3f2e29] select-none whitespace-nowrap">
                     {SHORT_DOMAIN}/
                   </span>
                   <input
@@ -457,7 +457,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                     }}
                     placeholder="custom"
                     maxLength={FIELD_LIMITS.slugMax}
-                    className="flex-1 min-w-0 px-3 py-2 text-sm font-mono text-slate-900 dark:text-white bg-transparent focus:outline-none"
+                    className="flex-1 min-w-0 px-3 py-2 text-sm font-mono text-stone-900 dark:text-white bg-transparent focus:outline-none"
                   />
                 </div>
                 {slugMessage && (
@@ -467,7 +467,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : slugStatus === 'taken' || slugStatus === 'invalid'
                           ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-slate-500 dark:text-[#8b94a5]'
+                          : 'text-stone-500 dark:text-[#a89f9b]'
                     }`}
                   >
                     {slugStatus === 'checking' && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -482,7 +482,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="عنوان یادآور (اختیاری)"
                 maxLength={FIELD_LIMITS.titleMax}
-                className="w-full px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6f7787] bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none transition-colors self-start"
+                className="w-full px-3.5 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none transition-colors self-start"
               />
             </motion.div>
           )}
@@ -496,14 +496,14 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="p-4 bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#353c4a] rounded-2xl space-y-3"
+              className="p-4 bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#3f2e29] rounded-2xl space-y-3"
             >
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-800 dark:text-stone-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isPasswordProtected}
                   onChange={(e) => setIsPasswordProtected(e.target.checked)}
-                  className="w-4 h-4 accent-[#144ee3] rounded"
+                  className="w-4 h-4 accent-[#ea580c] rounded"
                 />
                 <span>لینک رمزدار</span>
               </label>
@@ -517,13 +517,13 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="رمز عبور (حداقل ۴ کاراکتر)"
-                      className="w-full pl-9 pr-3 py-2 text-sm font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6f7787] bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2 text-sm font-mono text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-white"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -535,7 +535,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                     onChange={(e) => setPasswordHint(e.target.value)}
                     placeholder="راهنمای رمز (اختیاری)"
                     maxLength={FIELD_LIMITS.passwordHintMax}
-                    className="w-full px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#6f7787] bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                   />
                 </div>
               )}
@@ -551,7 +551,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="p-4 bg-white dark:bg-[#181e29] border border-slate-200 dark:border-[#353c4a] rounded-2xl space-y-3"
+              className="p-4 bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#3f2e29] rounded-2xl space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -560,7 +560,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                       key={preset.id}
                       type="button"
                       onClick={() => handleApplyPreset(preset)}
-                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#111622] hover:bg-[#144ee3]/15 dark:hover:bg-[#144ee3]/25 border border-slate-200 dark:border-[#353c4a] rounded-lg transition-colors whitespace-nowrap"
+                      className="px-2.5 py-1 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#17100f] hover:bg-[#f97316]/15 dark:hover:bg-[#f97316]/25 border border-stone-200 dark:border-[#3f2e29] rounded-lg transition-colors whitespace-nowrap"
                     >
                       {preset.label}
                     </button>
@@ -570,7 +570,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   <button
                     type="button"
                     onClick={handleClearUtm}
-                    className="text-xs font-medium text-slate-500 hover:text-rose-500"
+                    className="text-xs font-medium text-stone-500 hover:text-rose-500"
                   >
                     پاک کردن
                   </button>
@@ -585,7 +585,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   onChange={(e) => setUtmSource(e.target.value)}
                   placeholder="utm_source"
                   maxLength={FIELD_LIMITS.utmSourceMax}
-                  className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                  className="px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -594,7 +594,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   onChange={(e) => setUtmMedium(e.target.value)}
                   placeholder="utm_medium"
                   maxLength={FIELD_LIMITS.utmMediumMax}
-                  className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                  className="px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -603,7 +603,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   onChange={(e) => setUtmCampaign(e.target.value)}
                   placeholder="utm_campaign"
                   maxLength={FIELD_LIMITS.utmCampaignMax}
-                  className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                  className="px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -612,7 +612,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   onChange={(e) => setUtmTerm(e.target.value)}
                   placeholder="utm_term"
                   maxLength={FIELD_LIMITS.utmTermMax}
-                  className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                  className="px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                 />
                 <input
                   type="text"
@@ -621,14 +621,14 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                   onChange={(e) => setUtmContent(e.target.value)}
                   placeholder="utm_content"
                   maxLength={FIELD_LIMITS.utmContentMax}
-                  className="sm:col-span-2 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl focus:border-[#144ee3] focus:outline-none"
+                  className="sm:col-span-2 px-3 py-2 text-xs font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl focus:border-[#f97316] focus:outline-none"
                 />
               </div>
 
               {previewFinalUrl && hasUtmValues && (
                 <p
                   dir="ltr"
-                  className="text-[11px] font-mono text-slate-600 dark:text-[#98a2b3] bg-slate-50 dark:bg-[#111622] border border-slate-200 dark:border-[#353c4a] rounded-xl px-3 py-2 break-all"
+                  className="text-[11px] font-mono text-stone-600 dark:text-[#a89f9b] bg-stone-50 dark:bg-[#17100f] border border-stone-200 dark:border-[#3f2e29] rounded-xl px-3 py-2 break-all"
                 >
                   {previewFinalUrl}
                 </p>
@@ -653,7 +653,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-5 p-4 bg-white dark:bg-[#181e29] border border-[#144ee3]/40 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="mt-5 p-4 bg-white dark:bg-[#1f1614] border border-[#f97316]/45 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div className="min-w-0">
               <a
@@ -661,11 +661,11 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                 target="_blank"
                 rel="noopener noreferrer"
                 dir="ltr"
-                className="font-mono text-base font-bold text-[#144ee3] dark:text-blue-400 hover:underline block truncate"
+                className="font-mono text-base font-bold text-[#ea580c] dark:text-orange-400 hover:underline block truncate"
               >
                 {formatDisplayShortUrl(lastCreated.slug)}
               </a>
-              <p dir="ltr" className="text-xs font-mono text-slate-500 dark:text-[#8b94a5] truncate mt-0.5">
+              <p dir="ltr" className="text-xs font-mono text-stone-500 dark:text-[#a89f9b] truncate mt-0.5">
                 {lastCreated.finalUrl}
               </p>
             </div>
@@ -674,7 +674,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               <button
                 type="button"
                 onClick={handleCopyCreated}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#144ee3] hover:bg-[#1d5cff] rounded-full transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-l from-[#ef4444] to-[#f97316] hover:from-[#dc2626] hover:to-[#ea580c] rounded-full transition-colors whitespace-nowrap"
               >
                 {copiedCreated ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedCreated ? 'کپی شد' : 'کپی'}</span>
@@ -689,7 +689,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                     originalUrl: lastCreated.originalUrl,
                   })
                 }
-                className="p-2 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#111622] hover:bg-slate-200 dark:hover:bg-[#222a3a] border border-slate-200 dark:border-[#353c4a] rounded-full transition-colors"
+                className="p-2 text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#17100f] hover:bg-stone-200 dark:hover:bg-[#291d1a] border border-stone-200 dark:border-[#3f2e29] rounded-full transition-colors"
                 title="کیوآرکد"
                 aria-label="کیوآرکد"
               >
@@ -699,7 +699,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
               <button
                 type="button"
                 onClick={() => onOpenReport(lastCreated.slug)}
-                className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#111622] hover:bg-slate-200 dark:hover:bg-[#222a3a] border border-slate-200 dark:border-[#353c4a] rounded-full transition-colors whitespace-nowrap"
+                className="px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#17100f] hover:bg-stone-200 dark:hover:bg-[#291d1a] border border-stone-200 dark:border-[#3f2e29] rounded-full transition-colors whitespace-nowrap"
               >
                 گزارش
               </button>
@@ -708,7 +708,7 @@ export function LinkCreator({ onCreated, onOpenQr, onOpenReport }: LinkCreatorPr
                 href={`/${lastCreated.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#111622] hover:bg-slate-200 dark:hover:bg-[#222a3a] border border-slate-200 dark:border-[#353c4a] rounded-full transition-colors"
+                className="p-2 text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#17100f] hover:bg-stone-200 dark:hover:bg-[#291d1a] border border-stone-200 dark:border-[#3f2e29] rounded-full transition-colors"
                 title="باز کردن"
                 aria-label="باز کردن"
               >

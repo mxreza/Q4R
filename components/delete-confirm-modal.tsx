@@ -33,16 +33,16 @@ export function DeleteConfirmModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white dark:bg-[#141a26] border border-slate-200 dark:border-[#2a3347] rounded-2xl p-6"
+            className="w-full max-w-sm bg-white dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl p-6"
           >
             <div className="w-10 h-10 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center mb-4">
               <Trash2 className="w-5 h-5" />
             </div>
-            <h2 id="delete-modal-title" className="text-base font-bold text-slate-900 dark:text-white mb-2">
+            <h2 id="delete-modal-title" className="text-base font-bold text-stone-900 dark:text-white mb-2">
               حذف لینک
             </h2>
-            <p className="text-sm text-slate-600 dark:text-[#98a2b3] leading-relaxed mb-6">
-              <span dir="ltr" className="font-mono font-semibold text-slate-900 dark:text-white">
+            <p className="text-sm text-stone-600 dark:text-[#a89f9b] leading-relaxed mb-6">
+              <span dir="ltr" className="font-mono font-semibold text-stone-900 dark:text-white">
                 {formatDisplayShortUrl(link.slug)}
               </span>{' '}
               حذف شود؟
@@ -52,7 +52,7 @@ export function DeleteConfirmModal({
                 type="button"
                 onClick={onCancel}
                 disabled={deleting}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#c9ced6] bg-slate-100 dark:bg-[#1f2636] hover:bg-slate-200 dark:hover:bg-[#2a3347] rounded-full transition-colors"
+                className="px-4 py-2 text-sm font-medium text-stone-700 dark:text-[#d4ccc9] bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] rounded-full transition-colors"
               >
                 انصراف
               </button>

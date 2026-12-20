@@ -115,10 +115,10 @@ export function RedirectGate({ slug }: RedirectGateProps) {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] dark:bg-[#0b101b] linkly-bg-pattern p-6"
+      className="min-h-screen flex flex-col items-center justify-center bg-[#fffaf7] dark:bg-[#0f0a0a] linkly-bg-pattern p-6"
       dir="rtl"
     >
-      <div className="w-full max-w-sm bg-white/95 dark:bg-[#141a26] border border-slate-200 dark:border-[#2a3347] rounded-2xl p-8">
+      <div className="w-full max-w-sm bg-white/95 dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl p-8">
         <div className="text-center mb-6">
           <Link
             href="/"
@@ -131,13 +131,13 @@ export function RedirectGate({ slug }: RedirectGateProps) {
 
         {state === 'loading' && (
           <div className="py-6 text-center">
-            <Loader2 className="w-6 h-6 text-[#144ee3] animate-spin mx-auto" />
+            <Loader2 className="w-6 h-6 text-[#f97316] animate-spin mx-auto" />
           </div>
         )}
 
         {state === 'not_found' && (
           <div className="text-center space-y-4">
-            <p className="text-sm font-medium text-slate-800 dark:text-[#e2e8f0]">لینک پیدا نشد</p>
+            <p className="text-sm font-medium text-stone-800 dark:text-[#ece6e3]">لینک پیدا نشد</p>
             <Link
               href="/"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white linkly-btn-glow rounded-full transition-all"
@@ -153,7 +153,7 @@ export function RedirectGate({ slug }: RedirectGateProps) {
             <p className="text-sm font-medium text-rose-500">خطا در باز کردن لینک</p>
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-700 dark:text-[#c9ced6] bg-slate-100 dark:bg-[#1f2636] hover:bg-slate-200 dark:hover:bg-[#2a3347] rounded-full transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-stone-700 dark:text-[#d4ccc9] bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] rounded-full transition-colors"
             >
               بازگشت
             </Link>
@@ -167,12 +167,12 @@ export function RedirectGate({ slug }: RedirectGateProps) {
                 <Lock className="w-5 h-5" />
               </div>
               {meta?.title && (
-                <h1 className="text-base font-bold text-slate-900 dark:text-white">{meta.title}</h1>
+                <h1 className="text-base font-bold text-stone-900 dark:text-white">{meta.title}</h1>
               )}
             </div>
 
             {meta?.passwordHint && (
-              <p className="text-xs text-center text-slate-500 dark:text-[#8b94a5]">
+              <p className="text-xs text-center text-stone-500 dark:text-[#a89f9b]">
                 {meta.passwordHint}
               </p>
             )}
@@ -189,13 +189,13 @@ export function RedirectGate({ slug }: RedirectGateProps) {
                 }}
                 placeholder="رمز عبور"
                 autoFocus
-                className="w-full pl-10 pr-4 py-3 text-sm font-mono text-slate-900 dark:text-white bg-slate-50 dark:bg-[#0d121c] border border-slate-200 dark:border-[#353c4a] rounded-full focus:border-[#144ee3] focus:outline-none"
+                className="w-full pl-10 pr-4 py-3 text-sm font-mono text-stone-900 dark:text-white bg-stone-50 dark:bg-[#120c0b] border border-stone-200 dark:border-[#3f2e29] rounded-full focus:border-[#f97316] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-white"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -221,8 +221,8 @@ export function RedirectGate({ slug }: RedirectGateProps) {
 
         {state === 'redirecting' && (
           <div className="text-center space-y-4">
-            <Loader2 className="w-6 h-6 text-[#144ee3] animate-spin mx-auto" />
-            <p dir="ltr" className="text-xs font-mono text-slate-500 dark:text-[#8b94a5] break-all">
+            <Loader2 className="w-6 h-6 text-[#f97316] animate-spin mx-auto" />
+            <p dir="ltr" className="text-xs font-mono text-stone-500 dark:text-[#a89f9b] break-all">
               {destination}
             </p>
             {isSafeHttpUrl(destination) && (

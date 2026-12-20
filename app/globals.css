@@ -8,16 +8,16 @@
 
 @layer base {
   html {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #fffaf7;
+    color: #1c1917;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
   html.dark {
-    background-color: #0b101b;
-    color: #f1f5f9;
+    background-color: #0f0a0a;
+    color: #f5f0ee;
   }
 
   body {
@@ -31,7 +31,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #144ee3;
+    outline: 2px solid #f97316;
     outline-offset: 2px;
   }
 }
@@ -45,60 +45,60 @@
 }
 
 .linkly-gradient-text {
-  background-image: linear-gradient(90deg, #144ee3 0%, #eb568e 36%, #a353aa 66%, #144ee3 100%);
+  background-image: linear-gradient(90deg, #ef4444 0%, #f97316 42%, #fb923c 72%, #ef4444 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .linkly-brand-text {
-  background-image: linear-gradient(90deg, #eb568e 0%, #a353aa 45%, #144ee3 100%);
+  background-image: linear-gradient(90deg, #ef4444 0%, #f97316 55%, #fb923c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .linkly-btn-glow {
-  background-color: #144ee3;
-  box-shadow: 0 0 22px rgba(20, 78, 227, 0.45);
+  background-image: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.42);
 }
 
 .linkly-btn-glow:hover {
-  background-color: #1d5cff;
-  box-shadow: 0 0 28px rgba(20, 78, 227, 0.62);
+  background-image: linear-gradient(135deg, #dc2626 0%, #ea580c 100%);
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.58);
 }
 
 .linkly-input-shadow {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 24px rgba(234, 88, 12, 0.08);
 }
 
 .dark .linkly-input-shadow {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
-/* Subtle concentric orbital backdrop matching Linkly aesthetic */
+/* Subtle concentric orbital backdrop with warm red-orange glow */
 .linkly-bg-pattern {
   background-image:
-    radial-gradient(circle at 50% 24%, rgba(20, 78, 227, 0.07) 0%, transparent 42%),
-    radial-gradient(circle at 80% 10%, rgba(235, 86, 142, 0.05) 0%, transparent 32%),
+    radial-gradient(circle at 50% 24%, rgba(249, 115, 22, 0.09) 0%, transparent 42%),
+    radial-gradient(circle at 80% 10%, rgba(239, 68, 68, 0.06) 0%, transparent 32%),
     repeating-radial-gradient(
       circle at 50% 52%,
       transparent 0,
       transparent 78px,
-      rgba(15, 23, 42, 0.035) 79px,
+      rgba(28, 25, 23, 0.035) 79px,
       transparent 80px
     );
 }
 
 .dark .linkly-bg-pattern {
   background-image:
-    radial-gradient(circle at 50% 22%, rgba(20, 78, 227, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 78% 12%, rgba(235, 86, 142, 0.08) 0%, transparent 34%),
+    radial-gradient(circle at 50% 22%, rgba(239, 68, 68, 0.14) 0%, transparent 44%),
+    radial-gradient(circle at 78% 12%, rgba(249, 115, 22, 0.1) 0%, transparent 34%),
     repeating-radial-gradient(
       circle at 50% 52%,
       transparent 0,
       transparent 78px,
-      rgba(148, 163, 184, 0.045) 79px,
+      rgba(251, 146, 60, 0.045) 79px,
       transparent 80px
     );
 }

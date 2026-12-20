@@ -12,14 +12,14 @@ interface QrModalProps {
 }
 
 const COLOR_PRESETS = [
-  { id: 'blue', label: 'آبی', value: '#144ee3' },
-  { id: 'pink', label: 'صورتی', value: '#eb568e' },
-  { id: 'purple', label: 'بنفش', value: '#a353aa' },
-  { id: 'dark', label: 'مشکی', value: '#0f172a' },
+  { id: 'orange', label: 'نارنجی', value: '#ea580c' },
+  { id: 'red', label: 'قرمز', value: '#ef4444' },
+  { id: 'crimson', label: 'زرشکی', value: '#be123c' },
+  { id: 'dark', label: 'مشکی', value: '#1c1917' },
 ] as const;
 
 export function QrModal({ link, onClose }: QrModalProps) {
-  const [color, setColor] = useState<string>('#144ee3');
+  const [color, setColor] = useState<string>('#ea580c');
   const [mode, setMode] = useState<'domain' | 'preview'>('domain');
   const [dataUrl, setDataUrl] = useState<string>('');
   const [svgMarkup, setSvgMarkup] = useState<string>('');
@@ -118,14 +118,14 @@ export function QrModal({ link, onClose }: QrModalProps) {
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white dark:bg-[#141a26] border border-slate-200 dark:border-[#2a3347] rounded-2xl overflow-hidden"
+            className="w-full max-w-sm bg-white dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#232b3c] flex items-center justify-between gap-4">
+            <div className="px-6 py-4 border-b border-stone-200 dark:border-[#2c1f1c] flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h2 id="qr-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+                <h2 id="qr-modal-title" className="text-base font-bold text-stone-900 dark:text-white">
                   کیوآرکد
                 </h2>
-                <p dir="ltr" className="text-xs font-mono text-[#144ee3] dark:text-blue-400 truncate mt-0.5">
+                <p dir="ltr" className="text-xs font-mono text-[#ea580c] dark:text-orange-400 truncate mt-0.5">
                   {formatDisplayShortUrl(link.slug)}
                 </p>
               </div>
@@ -133,21 +133,21 @@ export function QrModal({ link, onClose }: QrModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
-                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222a3a] rounded-full transition-colors"
+                className="p-1.5 text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 space-y-5">
-              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0d121c] border border-slate-200 dark:border-[#232b3c] rounded-full">
+              <div className="flex items-center gap-1 p-1 bg-stone-100 dark:bg-[#120c0b] border border-stone-200 dark:border-[#2c1f1c] rounded-full">
                 <button
                   type="button"
                   onClick={() => setMode('domain')}
                   className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${
                     mode === 'domain'
-                      ? 'bg-[#144ee3] text-white'
-                      : 'text-slate-600 dark:text-[#98a2b3] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white'
+                      : 'text-stone-600 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   q4r.ir
@@ -157,8 +157,8 @@ export function QrModal({ link, onClose }: QrModalProps) {
                   onClick={() => setMode('preview')}
                   className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${
                     mode === 'preview'
-                      ? 'bg-[#144ee3] text-white'
-                      : 'text-slate-600 dark:text-[#98a2b3] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white'
+                      : 'text-stone-600 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   لینک تست
@@ -166,7 +166,7 @@ export function QrModal({ link, onClose }: QrModalProps) {
               </div>
 
               <div className="flex flex-col items-center">
-                <div className="w-52 h-52 p-3 bg-white border border-slate-200 dark:border-[#353c4a] rounded-2xl flex items-center justify-center">
+                <div className="w-52 h-52 p-3 bg-white border border-stone-200 dark:border-[#3f2e29] rounded-2xl flex items-center justify-center">
                   {dataUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -175,18 +175,18 @@ export function QrModal({ link, onClose }: QrModalProps) {
                       className="w-full h-full object-contain"
                     />
                   ) : (
-                    <div className="w-full h-full bg-slate-100 rounded-xl animate-pulse" />
+                    <div className="w-full h-full bg-stone-100 rounded-xl animate-pulse" />
                   )}
                 </div>
 
                 <div className="mt-3 flex items-center gap-2 max-w-full">
-                  <span dir="ltr" className="text-xs font-mono text-slate-600 dark:text-[#98a2b3] truncate">
+                  <span dir="ltr" className="text-xs font-mono text-stone-600 dark:text-[#a89f9b] truncate">
                     {targetValue}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded transition-colors shrink-0"
+                    className="p-1 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded transition-colors shrink-0"
                     title="کپی"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -204,8 +204,8 @@ export function QrModal({ link, onClose }: QrModalProps) {
                     aria-label={preset.label}
                     className={`w-7 h-7 rounded-full border-2 transition-transform ${
                       color === preset.value
-                        ? 'border-[#144ee3] dark:border-white scale-110'
-                        : 'border-slate-200 dark:border-[#353c4a]'
+                        ? 'border-[#ea580c] dark:border-white scale-110'
+                        : 'border-stone-200 dark:border-[#3f2e29]'
                     }`}
                     style={{ backgroundColor: preset.value }}
                   />
@@ -226,7 +226,7 @@ export function QrModal({ link, onClose }: QrModalProps) {
                   type="button"
                   onClick={handleDownloadSvg}
                   disabled={!svgMarkup}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-800 dark:text-[#e2e8f0] bg-slate-100 dark:bg-[#1f2636] hover:bg-slate-200 dark:hover:bg-[#2a3347] border border-slate-200 dark:border-[#353c4a] disabled:opacity-50 rounded-full transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-stone-800 dark:text-[#ece6e3] bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] border border-stone-200 dark:border-[#3f2e29] disabled:opacity-50 rounded-full transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   <span>SVG</span>

@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className="font-sans bg-[#f8fafc] dark:bg-[#0b101b] text-slate-900 dark:text-[#c9ced6] antialiased transition-colors duration-200"
+        className="font-sans bg-[#fffaf7] dark:bg-[#0f0a0a] text-stone-900 dark:text-[#d4ccc9] antialiased transition-colors duration-200"
       >
         <ErrorBoundary>{children}</ErrorBoundary>
       </body>
