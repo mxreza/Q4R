@@ -356,13 +356,13 @@ export function LinkCreator({
         </AiGlowBorder>
 
         {/* Primary options bar: آدرس دلخواه / رمزدار / UTM / انقضا */}
-        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-px">
-          <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-[#111827]">
+        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 grid grid-cols-2 md:grid-cols-4 gap-px">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-custom-slug"
-              className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Link2 className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Link2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               <span>آدرس دلخواه</span>
             </label>
             <SwitchToggle
@@ -383,12 +383,12 @@ export function LinkCreator({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-[#111827]">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-password"
-              className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               <span>رمزدار</span>
             </label>
             <SwitchToggle
@@ -409,12 +409,12 @@ export function LinkCreator({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 bg-white dark:bg-[#111827]">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-utm"
-              className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Tag className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               <span>UTM</span>
             </label>
             <SwitchToggle
@@ -429,22 +429,22 @@ export function LinkCreator({
             type="button"
             onClick={() => setShowExpiration((v) => !v)}
             aria-expanded={showExpiration}
-            className={`w-full flex items-center justify-between gap-2 px-3.5 py-3 text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap ${
+            className={`w-full flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-[11px] sm:text-[13px] font-medium transition-colors whitespace-nowrap min-w-0 ${
               showExpiration
                 ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
                 : 'bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#182030]'
             }`}
           >
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 sm:gap-2 truncate">
               <Clock
-                className={`w-4 h-4 shrink-0 ${
+                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
                   showExpiration ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
                 }`}
               />
               <span>انقضا: {getExpirationPresetLabel(expiration)}</span>
             </span>
             <ChevronDown
-              className={`w-4 h-4 shrink-0 transition-transform ${
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform ${
                 showExpiration ? 'rotate-180 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
               }`}
             />

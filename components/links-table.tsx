@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   ExternalLink,
@@ -165,20 +166,23 @@ export function LinksTable({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجو..."
                 aria-label="جستجو در لینک‌ها"
-                className="w-full pr-8 pl-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors"
+                className="w-full h-9 pr-8 pl-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors"
               />
             </div>
 
-            <select
-              aria-label="مرتب‌سازی"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as LinkSort)}
-              className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shrink-0"
-            >
-              <option value="pinned_newest">جدیدترین</option>
-              <option value="most_clicks">پربازدیدترین</option>
-              <option value="oldest">قدیمی‌ترین</option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                aria-label="مرتب‌سازی"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as LinkSort)}
+                className="h-9 appearance-none pr-3.5 pl-9 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors cursor-pointer"
+              >
+                <option value="pinned_newest">جدیدترین</option>
+                <option value="most_clicks">پربازدیدترین</option>
+                <option value="oldest">قدیمی‌ترین</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
         </div>
       )}

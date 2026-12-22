@@ -436,6 +436,20 @@ export function DashboardApp() {
         )}
       </main>
 
+      <footer className="w-full py-4 px-4 text-center">
+        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+          ساخته شده توسط{' '}
+          <a
+            href="https://mxreza.ir"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            محمدرضا (<span dir="ltr" className="font-mono">mxreza.ir</span>)
+          </a>
+        </p>
+      </footer>
+
       {/* Modals & Drawers */}
       <QrModal link={qrLink} onClose={() => setQrLink(null)} />
 
