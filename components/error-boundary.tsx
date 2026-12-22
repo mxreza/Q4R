@@ -28,20 +28,20 @@ export class ErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div
-          className="min-h-screen flex items-center justify-center bg-[#fffaf7] dark:bg-[#0f0a0a] p-6"
+          className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b101b] p-6"
           dir="rtl"
         >
-          <div className="max-w-sm w-full bg-white dark:bg-[#1a1211] border border-stone-200 dark:border-[#342622] rounded-2xl p-8 text-center">
-            <div className="mx-auto w-11 h-11 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center mb-4">
+          <div className="max-w-sm w-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center">
+            <div className="mx-auto w-10 h-10 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4">
               <AlertCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-semibold text-stone-900 dark:text-white mb-5">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-5">
               خطا در نمایش صفحه
             </h2>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white linkly-btn-glow rounded-full transition-all"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>بارگذاری مجدد</span>

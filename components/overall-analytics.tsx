@@ -42,101 +42,95 @@ export function OverallAnalytics({ links, clickCounts, onOpenReport }: OverallAn
 
   if (links.length === 0) {
     return (
-      <section className="bg-white/95 dark:bg-[#17100f]/90 border border-stone-200 dark:border-[#2c1f1c] rounded-2xl py-16 px-6 text-center">
-        <div className="mx-auto w-11 h-11 rounded-full bg-[#f97316]/15 text-[#ea580c] dark:text-orange-400 flex items-center justify-center mb-3">
+      <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl py-16 px-6 text-center">
+        <div className="mx-auto w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mb-3">
           <BarChart3 className="w-5 h-5" />
         </div>
-        <p className="text-sm text-stone-600 dark:text-[#a89f9b]">داده‌ای وجود ندارد</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">داده‌ای وجود ندارد</p>
       </section>
     );
   }
 
   return (
     <div className="space-y-5">
-      <section className="bg-white/95 dark:bg-[#17100f]/90 border border-stone-200 dark:border-[#2c1f1c] rounded-2xl p-6 grid grid-cols-2 sm:grid-cols-4 gap-6">
+      <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 grid grid-cols-2 sm:grid-cols-4 gap-6">
         <div>
-          <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">لینک‌ها</div>
-          <div className="text-2xl font-bold text-stone-900 dark:text-white tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">لینک‌ها</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatNumberFa(stats.totalLinks)}
           </div>
         </div>
         <div>
-          <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">کلیک‌ها</div>
-          <div className="text-2xl font-bold text-[#ea580c] dark:text-orange-400 tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">کلیک‌ها</div>
+          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 tabular-nums">
             {formatNumberFa(stats.totalClicks)}
           </div>
         </div>
         <div>
-          <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">UTM</div>
-          <div className="text-2xl font-bold text-stone-900 dark:text-white tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">UTM</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatNumberFa(stats.utmCount)}
           </div>
         </div>
         <div>
-          <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">رمزدار / پین</div>
-          <div className="text-2xl font-bold text-stone-900 dark:text-white tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">رمزدار / پین</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             {formatNumberFa(stats.protectedCount)} / {formatNumberFa(stats.pinnedCount)}
           </div>
         </div>
       </section>
 
-      <section className="bg-white/95 dark:bg-[#17100f]/90 border border-stone-200 dark:border-[#2c1f1c] rounded-2xl p-6">
+      <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
         <div className="h-64 w-full mb-5" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={topLinks} margin={{ top: 8, right: 16, left: -16, bottom: 8 }}>
-              <defs>
-                <linearGradient id="linklyBarGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ef4444" />
-                  <stop offset="100%" stopColor="#f97316" />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(168,159,155,0.18)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" vertical={false} />
               <XAxis
                 dataKey="slug"
-                tick={{ fontSize: 11, fill: '#a89f9b' }}
+                tick={{ fontSize: 11, fill: '#94a3b8' }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 11, fill: '#a89f9b' }}
+                tick={{ fontSize: 11, fill: '#94a3b8' }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  borderRadius: '10px',
-                  backgroundColor: '#1f1614',
-                  border: '1px solid #3f2e29',
-                  color: '#f5f0ee',
+                  borderRadius: '8px',
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #1e293b',
+                  color: '#f1f5f9',
                   fontSize: '12px',
                 }}
                 formatter={(val) => [formatNumberFa(Number(val)), 'کلیک']}
               />
-              <Bar dataKey="clicks" fill="url(#linklyBarGrad)" radius={[6, 6, 0, 0]} maxBarSize={48} />
+              <Bar dataKey="clicks" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={44} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="divide-y divide-stone-100 dark:divide-[#2a1f1c] border-t border-stone-100 dark:border-[#2a1f1c]">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
           {topLinks.map(({ link, clicks }) => (
             <button
               key={link.slug}
               type="button"
               onClick={() => onOpenReport(link)}
-              className="w-full py-3 flex items-center justify-between gap-4 hover:bg-orange-50/50 dark:hover:bg-[#221714] px-2 -mx-2 rounded-lg transition-colors text-right"
+              className="w-full py-3 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-[#182030] px-2 -mx-2 rounded-lg transition-colors text-right"
             >
               <div className="min-w-0">
-                <span dir="ltr" className="font-mono text-sm font-semibold text-[#ea580c] dark:text-orange-400">
+                <span dir="ltr" className="font-mono text-sm font-medium text-blue-600 dark:text-blue-400">
                   {formatDisplayShortUrl(link.slug)}
                 </span>
                 {link.title && (
-                  <span className="text-xs text-stone-500 dark:text-[#a89f9b] mr-2.5 truncate">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 mr-2.5 truncate">
                     {link.title}
                   </span>
                 )}
               </div>
-              <span className="text-sm font-semibold text-stone-900 dark:text-white tabular-nums shrink-0">
+              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                 {formatNumberFa(clicks)}
               </span>
             </button>

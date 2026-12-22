@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowUpDown,
   BarChart3,
   Check,
   Clock,
   Copy,
+  ExternalLink,
   Link2,
   Lock,
   Pencil,
@@ -51,12 +51,9 @@ const FILTER_TABS: { id: LinkFilter; label: string }[] = [
 ];
 
 const MONOGRAM_COLORS = [
-  'bg-orange-500 text-white',
-  'bg-red-500 text-white',
-  'bg-rose-500 text-white',
-  'bg-amber-500 text-white',
-  'bg-emerald-500 text-white',
-  'bg-stone-600 text-white',
+  'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  'bg-slate-300 text-slate-800 dark:bg-slate-700 dark:text-slate-200',
 ];
 
 function getDomainBadgeColor(domain: string): string {
@@ -131,30 +128,26 @@ export function LinksTable({
       setCopiedSlug(slug);
       setTimeout(() => setCopiedSlug((prev) => (prev === slug ? null : prev)), 1600);
     } catch {
-      // ignore
+      // ignore clipboard errors
     }
-  };
-
-  const toggleDateSort = () => {
-    setSort((prev) => (prev === 'pinned_newest' ? 'oldest' : 'pinned_newest'));
   };
 
   return (
     <section className="w-full max-w-6xl mx-auto">
-      {/* Compact filter bar above table */}
+      {/* Compact filter bar */}
       {links.length > 0 && (
-        <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-stone-100 dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622]">
+        <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="overflow-x-auto -mx-1 px-1">
+            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-slate-800 min-w-max">
               {FILTER_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setFilter(tab.id)}
-                  className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     filter === tab.id
-                      ? 'bg-gradient-to-l from-[#ef4444] to-[#f97316] text-white'
-                      : 'text-stone-600 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -163,15 +156,16 @@ export function LinksTable({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-stone-400 dark:text-[#7d726e] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جستجو در لینک‌ها..."
-                className="w-full pr-8 pl-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-[#7d726e] bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622] rounded-full focus:border-[#f97316] focus:outline-none transition-colors"
+                placeholder="جستجو..."
+                aria-label="جستجو در لینک‌ها"
+                className="w-full pr-8 pl-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors"
               />
             </div>
 
@@ -179,7 +173,7 @@ export function LinksTable({
               aria-label="مرتب‌سازی"
               value={sort}
               onChange={(e) => setSort(e.target.value as LinkSort)}
-              className="px-3 py-1.5 text-xs font-medium text-stone-700 dark:text-[#d4ccc9] bg-white dark:bg-[#1f1614] border border-stone-200 dark:border-[#342622] rounded-full focus:border-[#f97316] focus:outline-none shrink-0"
+              className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shrink-0"
             >
               <option value="pinned_newest">جدیدترین</option>
               <option value="most_clicks">پربازدیدترین</option>
@@ -189,244 +183,212 @@ export function LinksTable({
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="rounded-xl overflow-hidden border border-stone-200 dark:border-[#2a1f1c] bg-white/95 dark:bg-[#17100f]/90 backdrop-blur-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse min-w-[780px]">
-            <thead>
-              <tr className="bg-orange-50/70 dark:bg-[#1f1614] text-stone-700 dark:text-[#d4ccc9] text-xs font-semibold">
-                <th className="py-3.5 px-4 text-right whitespace-nowrap">لینک کوتاه</th>
-                <th className="py-3.5 px-4 text-right whitespace-nowrap">لینک اصلی</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">کیوآرکد</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">کلیک</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">وضعیت</th>
-                <th className="py-3.5 px-4 text-center whitespace-nowrap">
+      {/* Responsive Cards Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {[1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="h-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 animate-pulse flex flex-col justify-between"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-3 w-48 max-w-full bg-slate-100 dark:bg-slate-800/70 rounded" />
+                </div>
+                <div className="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0" />
+              </div>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="h-3 w-20 bg-slate-100 dark:bg-slate-800 rounded" />
+                <div className="h-6 w-28 bg-slate-100 dark:bg-slate-800 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredLinks.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-[#111827]/70 py-12 px-6 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {links.length === 0
+              ? 'اولین لینک خود را در کادر بالا کوتاه کنید'
+              : 'لینکی با این فیلتر پیدا نشد'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {filteredLinks.map((link) => {
+            const clicks = clickCounts[link.slug] ?? 0;
+            const domain = extractDomain(link.originalUrl);
+            const letter = (domain[0] || 'L').toUpperCase();
+            const isCopied = copiedSlug === link.slug;
+            const utmActive = hasAnyUtm(link);
+            const expired = isLinkExpired(link.expiresAt, nowMs);
+            const remainingLabel = formatRemainingTimeFa(link.expiresAt, nowMs);
+
+            return (
+              <article
+                key={link.slug}
+                className={`rounded-xl border p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+                  link.isPinned
+                    ? 'bg-blue-50/30 dark:bg-blue-500/[0.05] border-blue-300 dark:border-blue-800/80'
+                    : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                } ${expired ? 'opacity-75' : ''}`}
+              >
+                {/* Top row: Short URL + Copy + Inline QR */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <a
+                        href={`/${link.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        dir="ltr"
+                        className="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline truncate"
+                      >
+                        {formatDisplayShortUrl(link.slug)}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(link.slug)}
+                        title={isCopied ? 'کپی شد' : 'کپی لینک'}
+                        aria-label={`کپی ${formatDisplayShortUrl(link.slug)}`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+                      >
+                        {isCopied ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Destination URL */}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-6 h-6 rounded-md text-[11px] font-semibold flex items-center justify-center shrink-0 ${getDomainBadgeColor(
+                          domain
+                        )}`}
+                        aria-hidden="true"
+                      >
+                        {letter}
+                      </span>
+                      <p
+                        dir="ltr"
+                        className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate min-w-0"
+                        title={link.originalUrl}
+                      >
+                        {link.originalUrl}
+                      </p>
+                    </div>
+
+                    {(link.title || utmActive) && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {link.title}
+                        {link.title && utmActive ? ' · ' : ''}
+                        {utmActive ? `UTM${link.utmSource ? `: ${link.utmSource}` : ''}` : ''}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0">
+                    <InlineQr
+                      slug={link.slug}
+                      isDark={isDark}
+                      onClick={() => onOpenQr(link)}
+                    />
+                  </div>
+                </div>
+
+                {/* Meta line (unboxed text) */}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  {expired ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
+                      <Clock className="w-3 h-3" />
+                      <span>منقضی</span>
+                    </span>
+                  ) : link.isPasswordProtected ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+                      <Lock className="w-3 h-3" />
+                      <span>رمزدار</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                      <Link2 className="w-3 h-3" />
+                      <span>فعال</span>
+                    </span>
+                  )}
+
+                  {!expired && remainingLabel && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{remainingLabel}</span>
+                    </>
+                  )}
+
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{formatPersianDate(link.createdAt)}</span>
+                </div>
+
+                {/* Bottom action row */}
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={toggleDateSort}
-                    className="inline-flex items-center gap-1 hover:text-[#ea580c] dark:hover:text-orange-300 transition-colors"
+                    onClick={() => onOpenReport(link)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors tabular-nums"
+                    title="مشاهده گزارش کلیک"
                   >
-                    <span>تاریخ</span>
-                    <ArrowUpDown className="w-3 h-3" />
+                    <BarChart3 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    <span>{formatNumberFa(clicks)} کلیک</span>
                   </button>
-                </th>
-                <th className="py-3.5 px-4 text-left whitespace-nowrap">عملیات</th>
-              </tr>
-            </thead>
 
-            <tbody className="divide-y divide-stone-100 dark:divide-[#2a1f1c]">
-              {loading ? (
-                [1, 2, 3].map((row) => (
-                  <tr key={row} className="animate-pulse">
-                    <td colSpan={7} className="py-4 px-4">
-                      <div className="h-6 bg-stone-100 dark:bg-[#1f1614] rounded-md w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : filteredLinks.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-14 px-6 text-center">
-                    <p className="text-sm text-stone-500 dark:text-[#a89f9b]">
-                      {links.length === 0
-                        ? 'اولین لینک خود را در نوار بالا کوتاه کنید'
-                        : 'لینکی با این فیلتر پیدا نشد'}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredLinks.map((link) => {
-                  const clicks = clickCounts[link.slug] ?? 0;
-                  const domain = extractDomain(link.originalUrl);
-                  const letter = (domain[0] || 'L').toUpperCase();
-                  const isCopied = copiedSlug === link.slug;
-                  const utmActive = hasAnyUtm(link);
-                  const expired = isLinkExpired(link.expiresAt, nowMs);
-                  const remainingLabel = formatRemainingTimeFa(link.expiresAt, nowMs);
-
-                  return (
-                    <tr
-                      key={link.slug}
-                      className={`transition-colors hover:bg-orange-50/40 dark:hover:bg-[#221714] ${
-                        link.isPinned ? 'bg-orange-50/55 dark:bg-[#f97316]/[0.07]' : ''
-                      } ${expired ? 'opacity-75' : ''}`}
+                  <div className="flex items-center gap-0.5">
+                    <a
+                      href={`/${link.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="باز کردن"
+                      aria-label={`باز کردن ${formatDisplayShortUrl(link.slug)}`}
+                      className="inline-flex items-center justify-center w-8 h-8 text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                     >
-                      {/* Short Link + round Copy button */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
-                          <a
-                            href={`/${link.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            dir="ltr"
-                            className="font-mono text-xs sm:text-[13px] font-medium text-stone-800 dark:text-[#d4ccc9] hover:text-[#ea580c] dark:hover:text-orange-400 transition-colors"
-                          >
-                            https://{formatDisplayShortUrl(link.slug)}
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(link.slug)}
-                            title={isCopied ? 'کپی شد' : 'کپی لینک'}
-                            aria-label={`کپی ${formatDisplayShortUrl(link.slug)}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-stone-100 dark:bg-[#261b18] hover:bg-stone-200 dark:hover:bg-[#332420] text-stone-600 dark:text-[#d4ccc9] transition-colors shrink-0"
-                          >
-                            {isCopied ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-500" />
-                            ) : (
-                              <Copy className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* Original Link with domain monogram */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2.5 max-w-[260px]">
-                          <span
-                            className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${getDomainBadgeColor(
-                              domain
-                            )}`}
-                            aria-hidden="true"
-                          >
-                            {letter}
-                          </span>
-                          <div className="min-w-0">
-                            <p
-                              dir="ltr"
-                              className="text-xs font-mono text-stone-600 dark:text-[#a89f9b] truncate"
-                              title={link.originalUrl}
-                            >
-                              {link.originalUrl}
-                            </p>
-                            {(link.title || utmActive) && (
-                              <p className="text-[11px] text-stone-400 dark:text-[#7d726e] truncate mt-0.5">
-                                {link.title}
-                                {link.title && utmActive ? ' · ' : ''}
-                                {utmActive ? `UTM${link.utmSource ? `: ${link.utmSource}` : ''}` : ''}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Live Inline QR Code */}
-                      <td className="py-3 px-3 text-center">
-                        <InlineQr
-                          slug={link.slug}
-                          isDark={isDark}
-                          onClick={() => onOpenQr(link)}
-                        />
-                      </td>
-
-                      {/* Clicks */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => onOpenReport(link)}
-                          className="font-mono text-xs sm:text-sm font-medium text-stone-800 dark:text-[#ece6e3] hover:text-[#ea580c] dark:hover:text-orange-400 tabular-nums transition-colors"
-                          title="مشاهده گزارش کلیک"
-                        >
-                          {formatNumberFa(clicks)}
-                        </button>
-                      </td>
-
-                      {/* Status indicator */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        {expired ? (
-                          <span className="inline-flex items-center gap-2 text-xs font-medium text-rose-600 dark:text-rose-400">
-                            <span>منقضی‌شده</span>
-                            <span className="w-7 h-7 rounded-full bg-rose-500/15 flex items-center justify-center">
-                              <Clock className="w-3.5 h-3.5" />
-                            </span>
-                          </span>
-                        ) : link.isPasswordProtected ? (
-                          <div className="inline-flex flex-col items-center gap-0.5">
-                            <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-[#e4b64c]">
-                              <span>رمزدار</span>
-                              <span className="w-7 h-7 rounded-full bg-amber-500/15 flex items-center justify-center">
-                                <Lock className="w-3.5 h-3.5" />
-                              </span>
-                            </span>
-                            {remainingLabel && (
-                              <span className="text-[10px] text-stone-400 dark:text-[#a89f9b]">
-                                {remainingLabel}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="inline-flex flex-col items-center gap-0.5">
-                            <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-[#1eb036]">
-                              <span>فعال</span>
-                              <span className="w-7 h-7 rounded-full bg-emerald-500/15 flex items-center justify-center">
-                                <Link2 className="w-3.5 h-3.5" />
-                              </span>
-                            </span>
-                            {remainingLabel && (
-                              <span className="text-[10px] text-stone-400 dark:text-[#a89f9b]">
-                                {remainingLabel}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Date */}
-                      <td className="py-3.5 px-4 text-center text-xs text-stone-500 dark:text-[#a89f9b] whitespace-nowrap tabular-nums">
-                        {formatPersianDate(link.createdAt)}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onTogglePin(link)}
-                            title={link.isPinned ? 'برداشتن پین' : 'پین'}
-                            aria-label={link.isPinned ? 'برداشتن پین' : 'پین'}
-                            className={`p-1.5 rounded-full transition-colors ${
-                              link.isPinned
-                                ? 'text-[#f97316] bg-[#f97316]/15'
-                                : 'text-stone-400 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a]'
-                            }`}
-                          >
-                            <Pin className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenReport(link)}
-                            title="گزارش کلیک"
-                            aria-label="گزارش کلیک"
-                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-[#ea580c] dark:hover:text-orange-400 hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
-                          >
-                            <BarChart3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onEdit(link)}
-                            title="ویرایش"
-                            aria-label="ویرایش"
-                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#291d1a] rounded-full transition-colors"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDelete(link)}
-                            title="حذف"
-                            aria-label="حذف"
-                            className="p-1.5 text-stone-400 dark:text-[#a89f9b] hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => onTogglePin(link)}
+                      title={link.isPinned ? 'برداشتن پین' : 'پین'}
+                      aria-label={link.isPinned ? 'برداشتن پین' : 'پین'}
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
+                        link.isPinned
+                          ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/15'
+                          : 'text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEdit(link)}
+                      title="ویرایش"
+                      aria-label="ویرایش"
+                      className="inline-flex items-center justify-center w-8 h-8 text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(link)}
+                      title="حذف"
+                      aria-label="حذف"
+                      className="inline-flex items-center justify-center w-8 h-8 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </div>
+      )}
     </section>
   );
 }

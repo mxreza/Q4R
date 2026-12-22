@@ -6,13 +6,8 @@ import {
   AlertCircle,
   Check,
   Loader2,
-  Lock,
   LogIn,
   LogOut,
-  Moon,
-  QrCode,
-  BarChart3,
-  Sun,
 } from 'lucide-react';
 import { LinkCreator } from './link-creator';
 import { LinksTable } from './links-table';
@@ -230,125 +225,151 @@ export function DashboardApp() {
   const userInitial = userDisplay.trim().charAt(0).toUpperCase();
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#fffaf7] dark:bg-[#0f0a0a] linkly-bg-pattern overflow-x-clip transition-colors duration-200">
-      {/* Subtle floating diamond shapes matching layout */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-16 -left-24 w-72 h-72 rounded-[3rem] rotate-45 bg-orange-200/35 dark:bg-[#221513]/70 blur-[1px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed bottom-12 -right-24 w-80 h-80 rounded-[3.5rem] rotate-12 bg-red-200/25 dark:bg-[#1c1211]/75 blur-[1px]"
-      />
-
-      {/* Floating vertical theme switch (desktop) */}
-      <ThemeToggle theme={theme} onChange={applyTheme} />
-
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-slate-50 dark:bg-[#0b101b] text-slate-900 dark:text-slate-100 transition-colors duration-150">
       {/* Top Navigation */}
-      <header className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => setView('home')}
-          dir="ltr"
-          className="font-mono text-2xl sm:text-[26px] font-bold tracking-tight linkly-brand-text whitespace-nowrap shrink-0"
-        >
-          {SHORT_DOMAIN}
-        </button>
+      <header className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1623]">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-6 min-w-0">
+            <button
+              type="button"
+              onClick={() => setView('home')}
+              dir="ltr"
+              className="font-mono text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
+            >
+              {SHORT_DOMAIN}
+            </button>
 
-        <nav className="flex items-center gap-2.5 sm:gap-3">
-          {user && (
-            <>
+            {user && (
+              <nav className="hidden sm:flex items-center gap-5" aria-label="بخش‌های اصلی">
+                <button
+                  type="button"
+                  onClick={() => setView('home')}
+                  className={`py-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    view === 'home'
+                      ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400'
+                      : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  لینک‌ها{links.length > 0 ? ` (${formatNumberFa(links.length)})` : ''}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setView('analytics')}
+                  className={`py-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                    view === 'analytics'
+                      ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400'
+                      : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  گزارش کلی
+                </button>
+              </nav>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {user && (
+              <>
+                <div className="hidden md:flex items-center gap-2 pl-3 border-l border-slate-200 dark:border-slate-700">
+                  {user.photoURL ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.photoURL}
+                      alt={userDisplay}
+                      referrerPolicy="no-referrer"
+                      className="w-6 h-6 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+                      {userInitial}
+                    </span>
+                  )}
+                  <span
+                    dir="ltr"
+                    className="text-xs text-slate-600 dark:text-slate-300 max-w-[150px] truncate"
+                    title={user.email ?? userDisplay}
+                  >
+                    {user.email || userDisplay}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  title="خروج از حساب"
+                  aria-label="خروج از حساب"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-700 transition-colors shrink-0"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
+            {authReady && !user && (
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                disabled={signingIn}
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                {signingIn ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogIn className="w-4 h-4" />
+                )}
+                <span>ورود با گوگل</span>
+              </button>
+            )}
+
+            <ThemeToggle theme={theme} onChange={applyTheme} />
+          </div>
+        </div>
+
+        {/* Mobile tab strip */}
+        {user && (
+          <nav
+            aria-label="ناوبری موبایل"
+            className="sm:hidden border-t border-slate-100 dark:border-slate-800/80 px-4 flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-5">
               <button
                 type="button"
                 onClick={() => setView('home')}
-                className={`px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-full border transition-colors whitespace-nowrap shrink-0 ${
+                className={`py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
                   view === 'home'
-                    ? 'bg-stone-900 dark:bg-[#1f1614] text-white border-stone-900 dark:border-[#3f2e29]'
-                    : 'text-stone-600 dark:text-[#d4ccc9] border-stone-200 dark:border-[#342622] hover:border-stone-400 dark:hover:border-[#594038]'
+                    ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400'
+                    : 'text-slate-600 dark:text-slate-400 border-transparent'
                 }`}
               >
                 لینک‌ها{links.length > 0 ? ` (${formatNumberFa(links.length)})` : ''}
               </button>
-
               <button
                 type="button"
                 onClick={() => setView('analytics')}
-                className={`px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
+                className={`py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
                   view === 'analytics'
-                    ? 'text-white linkly-btn-glow'
-                    : 'text-stone-700 dark:text-white bg-orange-100/70 dark:bg-[#1f1614] border border-orange-200/80 dark:border-[#3f2e29] hover:bg-orange-200/60 dark:hover:bg-[#291d1a]'
+                    ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400'
+                    : 'text-slate-600 dark:text-slate-400 border-transparent'
                 }`}
               >
                 گزارش کلی
               </button>
-
-              <div className="hidden sm:flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-stone-200 dark:border-[#342622] bg-white/80 dark:bg-[#1f1614]/90">
-                {user.photoURL ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.photoURL}
-                    alt={userDisplay}
-                    referrerPolicy="no-referrer"
-                    className="w-6 h-6 rounded-full object-cover shrink-0"
-                  />
-                ) : (
-                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#ef4444] to-[#f97316] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                    {userInitial}
-                  </span>
-                )}
-                <span
-                  dir="ltr"
-                  className="text-xs text-stone-700 dark:text-[#d4ccc9] max-w-[140px] truncate"
-                  title={user.email ?? userDisplay}
-                >
-                  {user.email || userDisplay}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                title="خروج از حساب"
-                aria-label="خروج از حساب"
-                className="p-2 rounded-full border border-stone-200 dark:border-[#3f2e29] bg-white/80 dark:bg-[#1f1614] text-stone-600 dark:text-[#d4ccc9] hover:text-rose-500 hover:border-rose-400/50 transition-colors shrink-0"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </>
-          )}
-
-          {authReady && !user && (
-            <button
-              type="button"
-              onClick={() => void signInWithGoogle()}
-              disabled={signingIn}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-white linkly-btn-glow disabled:opacity-60 rounded-full transition-all whitespace-nowrap shrink-0"
+            </div>
+            <span
+              dir="ltr"
+              className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]"
             >
-              {signingIn ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <LogIn className="w-4 h-4" />
-              )}
-              <span>ورود با گوگل</span>
-            </button>
-          )}
-
-          {/* Compact mobile theme toggle */}
-          <button
-            type="button"
-            onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="تغییر تم"
-            className="md:hidden p-2 rounded-full border border-stone-200 dark:border-[#3f2e29] bg-white dark:bg-[#1f1614] text-stone-700 dark:text-[#d4ccc9]"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-        </nav>
+              {user.email || userDisplay}
+            </span>
+          </nav>
+        )}
       </header>
 
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-7 sm:pt-12 pb-16">
         {!authReady ? (
           <div className="flex items-center justify-center py-28">
-            <Loader2 className="w-7 h-7 text-[#f97316] animate-spin" />
+            <Loader2 className="w-6 h-6 text-blue-600 dark:text-blue-400 animate-spin" />
           </div>
         ) : (
           <>
@@ -380,59 +401,23 @@ export function DashboardApp() {
                     onDelete={(link) => setDeleteTarget(link)}
                   />
                 ) : (
-                  <section className="max-w-3xl mx-auto space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-right">
-                      <div className="p-4 rounded-2xl border border-stone-200 dark:border-[#2c1f1c] bg-white/80 dark:bg-[#17100f]/85 backdrop-blur-sm">
-                        <div className="w-9 h-9 rounded-full bg-[#f97316]/15 text-[#ea580c] dark:text-orange-400 flex items-center justify-center mb-2.5">
-                          <Lock className="w-4 h-4" />
-                        </div>
-                        <p className="text-sm font-semibold text-stone-900 dark:text-white">
-                          کاملاً خصوصی
-                        </p>
-                        <p className="text-xs text-stone-500 dark:text-[#a89f9b] mt-1">
-                          هر حساب فقط لینک‌های خودش را می‌بیند و مدیریت می‌کند.
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl border border-stone-200 dark:border-[#2c1f1c] bg-white/80 dark:bg-[#17100f]/85 backdrop-blur-sm">
-                        <div className="w-9 h-9 rounded-full bg-[#ef4444]/15 text-[#dc2626] dark:text-red-400 flex items-center justify-center mb-2.5">
-                          <QrCode className="w-4 h-4" />
-                        </div>
-                        <p className="text-sm font-semibold text-stone-900 dark:text-white">
-                          کیوآرکد، رمز و انقضا
-                        </p>
-                        <p className="text-xs text-stone-500 dark:text-[#a89f9b] mt-1">
-                          آدرس دلخواه، مدت انقضا، رمزگذاری و کیوآرکد زنده.
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl border border-stone-200 dark:border-[#2c1f1c] bg-white/80 dark:bg-[#17100f]/85 backdrop-blur-sm">
-                        <div className="w-9 h-9 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-2.5">
-                          <BarChart3 className="w-4 h-4" />
-                        </div>
-                        <p className="text-sm font-semibold text-stone-900 dark:text-white">
-                          گزارش کلیک
-                        </p>
-                        <p className="text-xs text-stone-500 dark:text-[#a89f9b] mt-1">
-                          آمار روزانه، دستگاه، مرورگر و منابع ورودی هر لینک.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 rounded-2xl border border-stone-200 dark:border-[#2c1f1c] bg-white/80 dark:bg-[#17100f]/85 backdrop-blur-sm">
-                      <p className="text-xs sm:text-sm text-stone-600 dark:text-[#a89f9b] text-center sm:text-right">
-                        برای دیدن و مدیریت لینک‌های قبلی‌تان با گوگل وارد شوید.
+                  <section className="max-w-3xl mx-auto">
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827]">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 text-center sm:text-right">
+                        برای دیدن و مدیریت لینک‌های قبلی‌تان وارد حساب گوگل شوید.
                       </p>
                       <button
                         type="button"
                         onClick={() => void signInWithGoogle()}
                         disabled={signingIn}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold text-white linkly-btn-glow disabled:opacity-60 rounded-full transition-all whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
                       >
                         {signingIn ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
                           <LogIn className="w-4 h-4" />
                         )}
-                        <span>ورود سریع با گوگل</span>
+                        <span>ورود با گوگل</span>
                       </button>
                     </div>
                   </section>
@@ -492,16 +477,16 @@ export function DashboardApp() {
             className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50"
           >
             <div
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full shadow-md whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg shadow-sm whitespace-nowrap ${
                 toast.tone === 'error'
                   ? 'bg-rose-600 text-white'
-                  : 'bg-stone-900 dark:bg-[#1f1614] text-white border border-stone-700 dark:border-[#3f2e29]'
+                  : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
               }`}
             >
               {toast.tone === 'error' ? (
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400 dark:text-emerald-600" />
               )}
               <span>{toast.message}</span>
             </div>

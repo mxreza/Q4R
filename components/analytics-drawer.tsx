@@ -184,14 +184,14 @@ export function AnalyticsDrawer({
             exit={{ x: '-100%' }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-white dark:bg-[#17100f] h-full border-r border-stone-200 dark:border-[#2c1f1c] flex flex-col overflow-hidden"
+            className="w-full max-w-2xl bg-white dark:bg-[#111827] h-full border-r border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-stone-200 dark:border-[#2c1f1c] flex items-center justify-between gap-4 shrink-0">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
               <div className="min-w-0">
-                <h2 id="analytics-drawer-title" className="text-base font-bold text-stone-900 dark:text-white">
+                <h2 id="analytics-drawer-title" className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   گزارش کلیک
                 </h2>
-                <p dir="ltr" className="text-xs font-mono text-[#ea580c] dark:text-orange-400 mt-0.5 truncate">
+                <p dir="ltr" className="text-xs font-mono text-blue-600 dark:text-blue-400 mt-0.5 truncate">
                   {formatDisplayShortUrl(link.slug)}
                 </p>
               </div>
@@ -201,7 +201,7 @@ export function AnalyticsDrawer({
                   onClick={() => void loadClicks(link.slug)}
                   disabled={loading}
                   title="بروزرسانی"
-                  className="p-2 text-stone-500 dark:text-[#a89f9b] hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#261b18] rounded-full transition-colors"
+                  className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>
@@ -209,24 +209,24 @@ export function AnalyticsDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="بستن"
-                  className="p-2 text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-[#261b18] rounded-full transition-colors"
+                  className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-mono text-stone-500 dark:text-[#a89f9b] truncate max-w-[300px]" dir="ltr">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate min-w-0 flex-1" dir="ltr">
                   {link.finalUrl}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={handleRecordTestClick}
                     disabled={recording}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 dark:text-[#d4ccc9] bg-stone-100 dark:bg-[#1f1614] hover:bg-stone-200 dark:hover:bg-[#291d1a] border border-stone-200 dark:border-[#3f2e29] disabled:opacity-60 rounded-full transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
                   >
                     {recording ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -239,7 +239,7 @@ export function AnalyticsDrawer({
                     href={`/${link.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white linkly-btn-glow rounded-full transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>باز کردن</span>
@@ -248,69 +248,69 @@ export function AnalyticsDrawer({
               </div>
 
               {loadError && (
-                <div className="px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 rounded-xl">
+                <div className="px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg">
                   {loadError}
                 </div>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-stone-200 dark:border-[#2c1f1c]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-slate-200 dark:border-slate-800">
                 <div>
-                  <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">کل کلیک‌ها</div>
-                  <div className="text-xl font-bold text-stone-900 dark:text-white tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">کل کلیک‌ها</div>
+                  <div className="text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatNumberFa(displayTotal)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">۷ روز اخیر</div>
-                  <div className="text-xl font-bold text-stone-900 dark:text-white tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">۷ روز اخیر</div>
+                  <div className="text-xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatNumberFa(last7Count)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">مرورگر</div>
-                  <div className="text-base font-semibold text-stone-900 dark:text-white font-mono truncate" dir="ltr">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">مرورگر</div>
+                  <div className="text-base font-semibold text-slate-900 dark:text-slate-100 font-mono truncate" dir="ltr">
                     {topBrowser}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-stone-500 dark:text-[#a89f9b] mb-1">منبع</div>
-                  <div className="text-base font-semibold text-stone-900 dark:text-white font-mono truncate" dir="ltr">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">منبع</div>
+                  <div className="text-base font-semibold text-slate-900 dark:text-slate-100 font-mono truncate" dir="ltr">
                     {topReferrer}
                   </div>
                 </div>
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-3">۱۴ روز اخیر</h3>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">۱۴ روز اخیر</h3>
                 <div className="h-52 w-full" dir="ltr">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={dailyData} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                       <defs>
-                        <linearGradient id="linklyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#ef4444" stopOpacity={0.34} />
-                          <stop offset="95%" stopColor="#f97316" stopOpacity={0.03} />
+                        <linearGradient id="linkAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
+                          <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(168,159,155,0.18)" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        tick={{ fontSize: 11, fill: '#a89f9b' }}
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
                         axisLine={false}
                         tickLine={false}
                         interval={2}
                       />
                       <YAxis
                         allowDecimals={false}
-                        tick={{ fontSize: 11, fill: '#a89f9b' }}
+                        tick={{ fontSize: 11, fill: '#94a3b8' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
                         contentStyle={{
-                          borderRadius: '10px',
-                          backgroundColor: '#1f1614',
-                          border: '1px solid #3f2e29',
-                          color: '#f5f0ee',
+                          borderRadius: '8px',
+                          backgroundColor: '#0f172a',
+                          border: '1px solid #1e293b',
+                          color: '#f1f5f9',
                           fontSize: '12px',
                         }}
                         formatter={(val) => [formatNumberFa(Number(val)), 'کلیک']}
@@ -318,34 +318,31 @@ export function AnalyticsDrawer({
                       <Area
                         type="monotone"
                         dataKey="count"
-                        stroke="#f97316"
-                        strokeWidth={2.5}
-                        fill="url(#linklyAreaGrad)"
+                        stroke="#2563eb"
+                        strokeWidth={2}
+                        fill="url(#linkAreaGrad)"
                       />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-stone-100 dark:border-[#2c1f1c]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-3">دستگاه‌ها</h3>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">دستگاه‌ها</h3>
                   <div className="space-y-3">
                     {deviceBreakdown.map((item) => (
                       <div key={item.key}>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="text-stone-700 dark:text-[#d4ccc9] font-medium">{item.label}</span>
-                          <span className="text-stone-500 dark:text-[#a89f9b] tabular-nums">
+                          <span className="text-slate-700 dark:text-slate-300 font-medium">{item.label}</span>
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                             {formatNumberFa(item.count)} ({formatNumberFa(item.pct)}٪)
                           </span>
                         </div>
-                        <div className="h-1.5 w-full bg-stone-100 dark:bg-[#261b18] rounded-full overflow-hidden">
+                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all"
-                            style={{
-                              width: `${item.pct}%`,
-                              backgroundImage: 'linear-gradient(90deg, #ef4444 0%, #f97316 100%)',
-                            }}
+                            className="h-full rounded-full bg-blue-600 transition-all"
+                            style={{ width: `${item.pct}%` }}
                           />
                         </div>
                       </div>
@@ -354,17 +351,17 @@ export function AnalyticsDrawer({
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-3">منابع</h3>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">منابع</h3>
                   {referrerList.length === 0 ? (
-                    <p className="text-xs text-stone-500 dark:text-[#a89f9b]">—</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">—</p>
                   ) : (
-                    <ul className="divide-y divide-stone-100 dark:divide-[#2c1f1c]">
+                    <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                       {referrerList.map(([ref, count]) => (
                         <li key={ref} className="py-2 flex items-center justify-between text-xs">
-                          <span dir="ltr" className="font-mono text-stone-700 dark:text-[#d4ccc9] truncate max-w-[180px]">
+                          <span dir="ltr" className="font-mono text-slate-700 dark:text-slate-300 truncate max-w-[180px]">
                             {ref}
                           </span>
-                          <span className="font-semibold text-stone-900 dark:text-white tabular-nums">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatNumberFa(count)}
                           </span>
                         </li>
@@ -374,23 +371,23 @@ export function AnalyticsDrawer({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-stone-100 dark:border-[#2c1f1c]">
-                <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-3">آخرین کلیک‌ها</h3>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">آخرین کلیک‌ها</h3>
                 {loading ? (
                   <div className="space-y-2 animate-pulse">
                     {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-9 bg-stone-100 dark:bg-[#1f1614] rounded-lg" />
+                      <div key={i} className="h-9 bg-slate-100 dark:bg-slate-800 rounded-lg" />
                     ))}
                   </div>
                 ) : clicks.length === 0 ? (
-                  <p className="text-xs text-stone-500 dark:text-[#a89f9b] py-6 text-center bg-stone-50 dark:bg-[#1f1614] rounded-xl">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center bg-slate-50 dark:bg-[#0f1623] rounded-lg">
                     کلیکی ثبت نشده است
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-stone-200 dark:border-[#2c1f1c] text-stone-500 dark:text-[#a89f9b]">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                           <th className="py-2 text-right font-medium">زمان</th>
                           <th className="py-2 text-right font-medium">دستگاه</th>
                           <th className="py-2 text-right font-medium">مرورگر</th>
@@ -398,13 +395,13 @@ export function AnalyticsDrawer({
                           <th className="py-2 text-right font-medium">منبع</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100 dark:divide-[#2a1f1c]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                         {clicks.slice(0, 25).map((click) => (
-                          <tr key={click.id} className="text-stone-700 dark:text-[#d4ccc9]">
+                          <tr key={click.id} className="text-slate-700 dark:text-slate-300">
                             <td className="py-2.5 whitespace-nowrap tabular-nums">
                               {formatPersianDateTime(click.createdAt)}
                               {click.isTest && (
-                                <span className="text-[10px] text-stone-400 mr-1.5">(تست)</span>
+                                <span className="text-[10px] text-slate-400 mr-1.5">(تست)</span>
                               )}
                             </td>
                             <td className="py-2.5 whitespace-nowrap">{DEVICE_LABELS_FA[click.device]}</td>

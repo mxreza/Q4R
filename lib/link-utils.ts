@@ -49,21 +49,21 @@ export interface UtmParams {
   utmContent: string;
 }
 
-export type ExpirationPreset = 'never' | '1d' | '3d' | '7d' | '30d';
+export type ExpirationPreset = '1d' | '3d' | '7d' | '30d' | '90d';
 
 export interface ExpirationOption {
   id: ExpirationPreset;
   label: string;
   shortLabel: string;
-  durationMs: number | null;
+  durationMs: number;
 }
 
 export const EXPIRATION_OPTIONS: readonly ExpirationOption[] = [
-  { id: 'never', label: 'دائمی (بدون انقضا)', shortLabel: 'دائمی', durationMs: null },
   { id: '1d', label: '۱ روز', shortLabel: '۱ روز', durationMs: 24 * 60 * 60 * 1000 },
   { id: '3d', label: '۳ روز', shortLabel: '۳ روز', durationMs: 3 * 24 * 60 * 60 * 1000 },
   { id: '7d', label: '۱ هفته', shortLabel: '۱ هفته', durationMs: 7 * 24 * 60 * 60 * 1000 },
   { id: '30d', label: '۱ ماه', shortLabel: '۱ ماه', durationMs: 30 * 24 * 60 * 60 * 1000 },
+  { id: '90d', label: '۳ ماه', shortLabel: '۳ ماه', durationMs: 90 * 24 * 60 * 60 * 1000 },
 ] as const;
 
 export interface ShortLink extends UtmParams {
@@ -289,7 +289,7 @@ export function computeExpiresAt(preset: ExpirationPreset, fromMs = Date.now()):
 }
 
 export function getExpirationPresetLabel(preset: ExpirationPreset): string {
-  return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? 'دائمی';
+  return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? '۳ ماه';
 }
 
 export function toMillisSafe(ts: Timestamp | Date | null | undefined): number | null {

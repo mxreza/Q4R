@@ -24,15 +24,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link
+          href="https://cdn.jsdelivr.net/gh/rastikerdar/sahel-font@v3.4.0/dist/font-face.css"
+          rel="stylesheet"
+          type="text/css"
+        />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
       <body
         suppressHydrationWarning
-        className="font-sans bg-[#fffaf7] dark:bg-[#0f0a0a] text-stone-900 dark:text-[#d4ccc9] antialiased transition-colors duration-200"
+        className="font-sans bg-slate-50 dark:bg-[#0b101b] text-slate-900 dark:text-slate-100 antialiased transition-colors duration-150"
       >
         <ErrorBoundary>
           <FirebaseProvider>{children}</FirebaseProvider>
