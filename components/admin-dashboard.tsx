@@ -45,6 +45,7 @@ import { AnalyticsDrawer } from './analytics-drawer';
 import { UtmManagerModal } from './utm-manager-modal';
 import { DeleteConfirmModal } from './delete-confirm-modal';
 import { QrModal } from './qr-modal';
+import { AdminResetPasswordModal } from './admin-reset-password-modal';
 import {
   deleteShortLink,
   expireLinkAdmin,
@@ -160,6 +161,11 @@ export function AdminDashboard() {
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ShortLink | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [resetTarget, setResetTarget] = useState<{
+    uid: string;
+    email: string;
+    displayName: string;
+  } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -1031,6 +1037,21 @@ export function AdminDashboard() {
                                   >
                                     لینک‌ها
                                   </button>
+                                  {u.hasProfileDoc && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setResetTarget({
+                                          uid: u.uid,
+                                          email: u.email,
+                                          displayName: u.displayName,
+                                        })
+                                      }
+                                      className="px-2.5 py-1.5 text-[11px] font-medium text-blue-700 dark:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 rounded-md transition-colors"
+                                    >
+                                      تغییر رمز
+                                    </button>
+                                  )}
                                   {!isOwnerAdmin && u.hasProfileDoc && (
                                     <button
                                       type="button"
@@ -1439,6 +1460,13 @@ export function AdminDashboard() {
           if (!deleting) setDeleteTarget(null);
         }}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <AdminResetPasswordModal
+        key={resetTarget?.uid ?? 'reset-closed'}
+        target={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onSuccess={() => showToast('رمز عبور کاربر تغییر کرد')}
       />
 
       <AnimatePresence>

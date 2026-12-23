@@ -43,6 +43,8 @@ export const RESERVED_SLUGS = new Set([
   'admin',
   'login',
   'logout',
+  'reset-password',
+  'forgot-password',
   'dashboard',
   'settings',
   'analytics',

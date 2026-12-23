@@ -223,3 +223,10 @@ export async function expireLinkAdmin(slug: string): Promise<string> {
   );
   return data.expiresAt;
 }
+
+export async function resetUserPasswordAdmin(uid: string, newPassword: string): Promise<void> {
+  await apiJson<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(uid)}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ newPassword }),
+  });
+}

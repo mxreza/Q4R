@@ -105,7 +105,7 @@ export function attachSessionCookie(
     `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
   ];
   if (secure) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    parts.push('Secure', 'SameSite=None');
   } else {
     parts.push('SameSite=Lax');
   }
@@ -122,7 +122,7 @@ export function clearSessionCookie(res: NextResponse, req: NextRequest): void {
     'Max-Age=0',
   ];
   if (secure) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    parts.push('Secure', 'SameSite=None');
   } else {
     parts.push('SameSite=Lax');
   }

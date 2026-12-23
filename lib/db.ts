@@ -69,6 +69,16 @@ export async function ensureSchema(): Promise<NeonQueryFunction<false, false>> {
       await sql`CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id)`;
       await sql`CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions (expires_at)`;
       await sql`
+        CREATE TABLE IF NOT EXISTS password_resets (
+          token_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          expires_at TIMESTAMPTZ NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets (user_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_password_resets_expires_at ON password_resets (expires_at)`;
+      await sql`
         CREATE TABLE IF NOT EXISTS links (
           slug TEXT PRIMARY KEY,
           owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -26,9 +26,11 @@ interface AuthContextValue {
   signingIn: boolean;
   authError: string | null;
   dbConfigured: boolean;
+  emailConfigured: boolean;
   openAuthModal: (mode?: AuthMode) => Promise<AuthUser | null>;
   loginWithEmail: (email: string, password: string) => Promise<string | null>;
   registerWithEmail: (email: string, password: string, displayName: string) => Promise<string | null>;
+  requestPasswordReset: (email: string) => Promise<{ ok: boolean; message: string }>;
   signOutUser: () => Promise<void>;
   clearAuthError: () => void;
 }
@@ -39,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [dbConfigured, setDbConfigured] = useState(true);
+  const [emailConfigured, setEmailConfigured] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,10 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
       .then((res) => res.json())
-      .then((data: { user?: AuthUser | null; dbConfigured?: boolean }) => {
+      .then((data: { user?: AuthUser | null; dbConfigured?: boolean; emailConfigured?: boolean }) => {
         if (cancelled) return;
         setUser(data.user ?? null);
         setDbConfigured(data.dbConfigured !== false);
+        setEmailConfigured(Boolean(data.emailConfigured));
       })
       .catch(() => {
         if (!cancelled) setUser(null);
@@ -159,6 +163,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [resolvePending]
   );
 
+  const requestPasswordReset = useCallback(
+    async (email: string): Promise<{ ok: boolean; message: string }> => {
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          message?: string;
+          error?: string;
+        } | null;
+        if (!res.ok || !data?.ok) {
+          return {
+            ok: false,
+            message: data?.error || 'ارسال لینک بازیابی انجام نشد.',
+          };
+        }
+        return {
+          ok: true,
+          message:
+            data.message ||
+            'اگر این ایمیل در سیستم ثبت شده باشد، لینک بازیابی رمز عبور ارسال شد.',
+        };
+      } catch {
+        return {
+          ok: false,
+          message: 'اتصال به سرور برقرار نشد.',
+        };
+      }
+    },
+    []
+  );
+
   const signOutUser = useCallback(async () => {
     setAuthError(null);
     try {
@@ -181,9 +221,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signingIn,
         authError,
         dbConfigured,
+        emailConfigured,
         openAuthModal,
         loginWithEmail,
         registerWithEmail,
+        requestPasswordReset,
         signOutUser,
         clearAuthError,
       }}
@@ -194,9 +236,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         open={modalOpen}
         initialMode={modalMode}
         dbConfigured={dbConfigured}
+        emailConfigured={emailConfigured}
         onClose={handleCloseModal}
         onSubmitLogin={loginWithEmail}
         onSubmitRegister={registerWithEmail}
+        onSubmitForgot={requestPasswordReset}
       />
     </AuthContext.Provider>
   );
