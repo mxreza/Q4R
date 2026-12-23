@@ -20,7 +20,7 @@ import { EditLinkModal } from './edit-link-modal';
 import { DeleteConfirmModal } from './delete-confirm-modal';
 import { UtmManagerModal } from './utm-manager-modal';
 import { ThemeToggle } from './theme-toggle';
-import { useFirebaseAuth } from './firebase-provider';
+import { useAuth } from './auth-provider';
 import {
   deleteShortLink,
   fetchAllLinks,
@@ -46,8 +46,8 @@ interface ToastState {
 }
 
 export function DashboardApp() {
-  const { user, authReady, signingIn, authError, signInWithGoogle, signOutUser } =
-    useFirebaseAuth();
+  const { user, authReady, signingIn, authError, openAuthModal, signOutUser } =
+    useAuth();
   const uid = user?.uid ?? null;
 
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -167,9 +167,9 @@ export function DashboardApp() {
   }, [authReady, uid, showToast]);
 
   const handleRequireAuth = useCallback(async (): Promise<string | null> => {
-    const signedInUser = await signInWithGoogle();
+    const signedInUser = await openAuthModal('login');
     return signedInUser?.uid ?? null;
-  }, [signInWithGoogle]);
+  }, [openAuthModal]);
 
   const handleSignOut = async () => {
     await signOutUser();
@@ -336,7 +336,7 @@ export function DashboardApp() {
             {authReady && !user && (
               <button
                 type="button"
-                onClick={() => void signInWithGoogle()}
+                onClick={() => void openAuthModal('login')}
                 disabled={signingIn}
                 className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
@@ -345,7 +345,7 @@ export function DashboardApp() {
                 ) : (
                   <LogIn className="w-4 h-4" />
                 )}
-                <span>ورود با گوگل</span>
+                <span>ورود / ثبت‌نام</span>
               </button>
             )}
 
@@ -432,11 +432,11 @@ export function DashboardApp() {
                   <section className="max-w-3xl mx-auto">
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827]">
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 text-center sm:text-right">
-                        برای دیدن و مدیریت لینک‌های قبلی‌تان وارد حساب گوگل شوید.
+                        برای دیدن و مدیریت لینک‌های قبلی‌تان وارد حساب کاربری شوید.
                       </p>
                       <button
                         type="button"
-                        onClick={() => void signInWithGoogle()}
+                        onClick={() => void openAuthModal('login')}
                         disabled={signingIn}
                         className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
                       >
@@ -445,7 +445,7 @@ export function DashboardApp() {
                         ) : (
                           <LogIn className="w-4 h-4" />
                         )}
-                        <span>ورود با گوگل</span>
+                        <span>ورود / ثبت‌نام</span>
                       </button>
                     </div>
                   </section>

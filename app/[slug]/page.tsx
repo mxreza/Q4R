@@ -2,11 +2,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { waitUntil } from '@vercel/functions';
 import { RedirectGate } from '@/components/redirect-gate';
-import {
-  getPublicLinkRest,
-  getPublicUtmRest,
-  recordClickEventRest,
-} from '@/lib/firestore-rest';
+import { isDbConfigured } from '@/lib/db';
+import { getPublicLinkPg, getPublicUtmPg, recordClickPg } from '@/lib/pg-repo';
 import { SLUG_REGEX, UTM_ID_REGEX, isSafeHttpUrl } from '@/lib/link-utils';
 
 export const dynamic = 'force-dynamic';
@@ -28,15 +25,18 @@ export default async function ShortLinkPage({
     return <RedirectGate slug={slug} utmId={validUtmId} initialState="not_found" />;
   }
 
+  if (!isDbConfigured()) {
+    return <RedirectGate slug={slug} utmId={validUtmId} initialState="not_found" />;
+  }
+
   let publicDoc = null;
   let publicUtm = null;
   try {
     [publicDoc, publicUtm] = await Promise.all([
-      getPublicLinkRest(slug),
-      validUtmId ? getPublicUtmRest(slug, validUtmId) : Promise.resolve(null),
+      getPublicLinkPg(slug),
+      validUtmId ? getPublicUtmPg(slug, validUtmId) : Promise.resolve(null),
     ]);
   } catch {
-    // Graceful fallback to client RedirectGate if server REST fetch temporarily fails
     return <RedirectGate slug={slug} utmId={validUtmId} />;
   }
 
@@ -44,13 +44,17 @@ export default async function ShortLinkPage({
     return <RedirectGate slug={slug} utmId={validUtmId} initialState="not_found" />;
   }
 
-  if (publicDoc.isExpired && publicDoc.expiresAtMs !== null) {
+  if (publicDoc.isExpired && publicDoc.expiresAt) {
     return (
       <RedirectGate
         slug={slug}
         utmId={validUtmId}
         initialState="expired"
-        initialExpiresAtIso={new Date(publicDoc.expiresAtMs).toISOString()}
+        initialExpiresAtIso={
+          typeof publicDoc.expiresAt === 'string'
+            ? publicDoc.expiresAt
+            : publicDoc.expiresAt.toISOString()
+        }
       />
     );
   }
@@ -69,14 +73,14 @@ export default async function ShortLinkPage({
     return <RedirectGate slug={slug} utmId={validUtmId} initialState="not_found" />;
   }
 
-  // Schedule non-blocking analytics write so the redirect returns immediately
+  // Schedule non-blocking analytics write so the HTTP 307 redirect returns immediately
   const reqHeaders = await headers();
   const userAgent = reqHeaders.get('user-agent') || '';
   const referer = reqHeaders.get('referer') || '';
 
   try {
     waitUntil(
-      recordClickEventRest(slug, {
+      recordClickPg(slug, {
         userAgent,
         referer,
         targetUrl: resolvedTarget,
@@ -86,7 +90,7 @@ export default async function ShortLinkPage({
       })
     );
   } catch {
-    void recordClickEventRest(slug, {
+    void recordClickPg(slug, {
       userAgent,
       referer,
       targetUrl: resolvedTarget,
@@ -94,6 +98,5 @@ export default async function ShortLinkPage({
     }).catch(() => {});
   }
 
-  // True server-side HTTP 307 Temporary Redirect
   redirect(resolvedTarget);
 }

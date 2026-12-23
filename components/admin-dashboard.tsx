@@ -39,7 +39,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { useFirebaseAuth } from './firebase-provider';
+import { useAuth } from './auth-provider';
 import { ThemeToggle } from './theme-toggle';
 import { AnalyticsDrawer } from './analytics-drawer';
 import { UtmManagerModal } from './utm-manager-modal';
@@ -48,9 +48,7 @@ import { QrModal } from './qr-modal';
 import {
   deleteShortLink,
   expireLinkAdmin,
-  fetchAllLinksAdmin,
-  fetchAllUsersAdmin,
-  fetchLinkClickCount,
+  fetchAdminOverview,
   fetchLinkClicks,
   setUserBlockedAdmin,
 } from '@/lib/link-service';
@@ -125,9 +123,9 @@ async function fetchClicksForLinks(
 }
 
 export function AdminDashboard() {
-  const { user, authReady, signingIn, authError, signInWithGoogle, signOutUser } =
-    useFirebaseAuth();
-  const isAdmin = Boolean(user && isAdminEmail(user.email));
+  const { user, authReady, signingIn, authError, openAuthModal, signOutUser } =
+    useAuth();
+  const isAdmin = Boolean(user && (user.role === 'admin' || isAdminEmail(user.email)));
 
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -209,24 +207,10 @@ export function AdminDashboard() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [userRows, linkRows] = await Promise.all([
-        fetchAllUsersAdmin(100).catch(() => [] as UserProfile[]),
-        fetchAllLinksAdmin(100),
-      ]);
+      const { users: userRows, links: linkRows, clickCounts: nextCounts } =
+        await fetchAdminOverview();
       setUsers(userRows);
       setLinks(linkRows);
-
-      const countEntries = await Promise.all(
-        linkRows.map(async (item) => {
-          try {
-            const count = await fetchLinkClickCount(item.slug);
-            return [item.slug, count] as const;
-          } catch {
-            return [item.slug, 0] as const;
-          }
-        })
-      );
-      const nextCounts = Object.fromEntries(countEntries);
       setClickCounts(nextCounts);
 
       setLoadingClicks(true);
@@ -246,29 +230,13 @@ export function AdminDashboard() {
   useEffect(() => {
     if (!authReady || !isAdmin) return;
     let cancelled = false;
-    Promise.all([
-      fetchAllUsersAdmin(100).catch(() => [] as UserProfile[]),
-      fetchAllLinksAdmin(100),
-    ])
-      .then(async ([userRows, linkRows]) => {
+    fetchAdminOverview()
+      .then(async ({ users: userRows, links: linkRows, clickCounts: nextCounts }) => {
         if (cancelled) return;
         setUsers(userRows);
         setLinks(linkRows);
-        setLoadError(null);
-
-        const countEntries = await Promise.all(
-          linkRows.map(async (item) => {
-            try {
-              const count = await fetchLinkClickCount(item.slug);
-              return [item.slug, count] as const;
-            } catch {
-              return [item.slug, 0] as const;
-            }
-          })
-        );
-        if (cancelled) return;
-        const nextCounts = Object.fromEntries(countEntries);
         setClickCounts(nextCounts);
+        setLoadError(null);
 
         setLoadingClicks(true);
         const clicks = await fetchClicksForLinks(linkRows, nextCounts);
@@ -300,9 +268,10 @@ export function AdminDashboard() {
     const uidSet = new Set<string>(users.map((u) => u.uid));
 
     for (const l of links) {
-      uidSet.add(l.ownerId);
-      linkCountMap.set(l.ownerId, (linkCountMap.get(l.ownerId) ?? 0) + 1);
-      clickCountMap.set(l.ownerId, (clickCountMap.get(l.ownerId) ?? 0) + (clickCounts[l.slug] ?? 0));
+      const ownerId = l.ownerId || 'unknown';
+      uidSet.add(ownerId);
+      linkCountMap.set(ownerId, (linkCountMap.get(ownerId) ?? 0) + 1);
+      clickCountMap.set(ownerId, (clickCountMap.get(ownerId) ?? 0) + (clickCounts[l.slug] ?? 0));
     }
 
     return [...uidSet]
@@ -483,9 +452,9 @@ export function AdminDashboard() {
       if (userStatusFilter === 'blocked' && !u.isBlocked) return false;
       if (!q) return true;
       return (
-        u.email.toLowerCase().includes(q) ||
-        u.displayName.toLowerCase().includes(q) ||
-        u.uid.toLowerCase().includes(q)
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.displayName || '').toLowerCase().includes(q) ||
+        (u.uid || '').toLowerCase().includes(q)
       );
     });
   }, [combinedUsers, userSearch, userStatusFilter]);
@@ -502,14 +471,14 @@ export function AdminDashboard() {
         return false;
       }
       if (!q) return true;
-      const owner = userByUid.get(item.ownerId);
+      const owner = userByUid.get(item.ownerId || 'unknown');
       return (
-        item.slug.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.originalUrl.toLowerCase().includes(q) ||
-        item.utmSource.toLowerCase().includes(q) ||
-        item.utmCampaign.toLowerCase().includes(q) ||
-        item.ownerId.toLowerCase().includes(q) ||
+        (item.slug || '').toLowerCase().includes(q) ||
+        (item.title || '').toLowerCase().includes(q) ||
+        (item.originalUrl || '').toLowerCase().includes(q) ||
+        (item.utmSource || '').toLowerCase().includes(q) ||
+        (item.utmCampaign || '').toLowerCase().includes(q) ||
+        (item.ownerId || '').toLowerCase().includes(q) ||
         (owner?.email || '').toLowerCase().includes(q)
       );
     });
@@ -623,7 +592,7 @@ export function AdminDashboard() {
               )}
               <button
                 type="button"
-                onClick={() => void signInWithGoogle()}
+                onClick={() => void openAuthModal('login')}
                 disabled={signingIn}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors"
               >
@@ -632,7 +601,7 @@ export function AdminDashboard() {
                 ) : (
                   <LogIn className="w-4 h-4" />
                 )}
-                <span>ورود با گوگل</span>
+                <span>ورود به پنل ادمین</span>
               </button>
             </>
           ) : (
@@ -920,7 +889,7 @@ export function AdminDashboard() {
                             <img src={u.photoURL} alt={u.displayName || u.email} referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover shrink-0" />
                           ) : (
                             <span className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center shrink-0">
-                              {(u.displayName || u.email || u.uid).charAt(0).toUpperCase()}
+                              {(u.displayName || u.email || u.uid || '?').charAt(0).toUpperCase()}
                             </span>
                           )}
                           <div className="min-w-0">
@@ -1011,7 +980,7 @@ export function AdminDashboard() {
                                     <img src={u.photoURL} alt={u.displayName || u.email} referrerPolicy="no-referrer" className="w-8 h-8 rounded-full object-cover shrink-0" />
                                   ) : (
                                     <span className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center shrink-0">
-                                      {(u.displayName || u.email || u.uid).charAt(0).toUpperCase()}
+                                      {(u.displayName || u.email || u.uid || '?').charAt(0).toUpperCase()}
                                     </span>
                                   )}
                                   <div className="min-w-0">

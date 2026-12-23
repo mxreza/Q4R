@@ -100,7 +100,7 @@ export function UtmManagerModal({
     setSaving(true);
     setError(null);
     try {
-      const saved = await saveLinkUtms(link, profiles);
+      const saved = await saveLinkUtms(link.slug, link.originalUrl, profiles);
       setSavedList(saved);
       setProfiles(saved.length > 0 ? saved : [createEmptyUtmProfile()]);
       onSaved(link.slug, saved.length, saved[0] ?? null);

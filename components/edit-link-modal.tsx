@@ -13,6 +13,7 @@ import {
   hasAnyUtm,
   isLinkExpired,
   normalizeAndValidateUrl,
+  toMillisSafe,
   type ExpirationPreset,
   type ShortLink,
   type UtmProfileInput,
@@ -136,10 +137,11 @@ function EditLinkForm({
 
     setSaving(true);
     try {
+      const existingExpiresMs = toMillisSafe(link.expiresAt);
       const nextExpiresAt =
         expirationChoice === 'keep'
-          ? link.expiresAt
-            ? link.expiresAt.toDate()
+          ? existingExpiresMs !== null
+            ? new Date(existingExpiresMs)
             : null
           : computeExpiresAt(expirationChoice);
 

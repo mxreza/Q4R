@@ -25,6 +25,7 @@ import {
   formatShortUrl,
   hasAnyUtm,
   isLinkExpired,
+  toMillisSafe,
   type ShortLink,
 } from '@/lib/link-utils';
 import { InlineQr } from './inline-qr';
@@ -112,8 +113,8 @@ export function LinksTable({
     return [...list].sort((a, b) => {
       if (sort === 'pinned_newest') {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-        const ta = a.createdAt?.toMillis?.() ?? 0;
-        const tb = b.createdAt?.toMillis?.() ?? 0;
+        const ta = toMillisSafe(a.createdAt) ?? 0;
+        const tb = toMillisSafe(b.createdAt) ?? 0;
         return tb - ta;
       }
       if (sort === 'most_clicks') {
@@ -122,8 +123,8 @@ export function LinksTable({
         if (cb !== ca) return cb - ca;
         return a.isPinned === b.isPinned ? 0 : a.isPinned ? -1 : 1;
       }
-      const ta = a.createdAt?.toMillis?.() ?? 0;
-      const tb = b.createdAt?.toMillis?.() ?? 0;
+      const ta = toMillisSafe(a.createdAt) ?? 0;
+      const tb = toMillisSafe(b.createdAt) ?? 0;
       return ta - tb;
     });
   }, [links, searchQuery, filter, sort, clickCounts, nowMs]);

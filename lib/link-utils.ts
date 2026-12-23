@@ -1,9 +1,9 @@
-import type { Timestamp } from 'firebase/firestore';
+export type DateValue = Date | string | null;
 
 export const SHORT_DOMAIN = 'q4r.ir';
 export const SHORT_BASE_URL = `https://${SHORT_DOMAIN}`;
 
-// Validation constants synchronized with firebase-blueprint.json
+// Validation constants
 export const FIELD_LIMITS = {
   slugMin: 3,
   slugMax: 40,
@@ -86,15 +86,15 @@ export interface UtmProfile extends UtmParams {
   slug: string;
   label: string;
   finalUrl: string;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: DateValue;
+  updatedAt: DateValue;
 }
 
 export interface PublicUtm extends UtmParams {
   id: string;
   slug: string;
   targetUrl: string;
-  updatedAt: Timestamp | null;
+  updatedAt: DateValue;
 }
 
 export interface UtmProfileInput extends UtmParams {
@@ -111,11 +111,11 @@ export interface ShortLink extends UtmParams {
   utmCount?: number;
   isPinned: boolean;
   isPasswordProtected: boolean;
-  unlockDocId: string;
+  unlockDocId?: string;
   passwordHint: string;
-  expiresAt?: Timestamp | null;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  expiresAt?: DateValue;
+  createdAt: DateValue;
+  updatedAt: DateValue;
 }
 
 export interface PublicLink {
@@ -124,8 +124,8 @@ export interface PublicLink {
   targetUrl: string;
   isPasswordProtected: boolean;
   passwordHint: string;
-  expiresAt?: Timestamp | null;
-  updatedAt: Timestamp | null;
+  expiresAt?: DateValue;
+  updatedAt: DateValue;
 }
 
 export interface ClickEvent {
@@ -140,19 +140,19 @@ export interface ClickEvent {
   utmCampaign: string;
   dayKey: string;
   isTest: boolean;
-  createdAt: Timestamp | null;
+  createdAt: DateValue;
 }
 
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string;
-  photoURL: string;
-  role: 'user';
+  photoURL?: string;
+  role: 'user' | 'admin';
   isBlocked: boolean;
-  createdAt: Timestamp | null;
-  lastSeenAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: DateValue;
+  lastSeenAt: DateValue;
+  updatedAt: DateValue;
 }
 
 export interface LinkFormInput extends UtmParams {
@@ -260,13 +260,14 @@ export function buildFinalUrlWithUtm(originalUrl: string, utm: UtmParams): strin
   }
 }
 
-export function hasAnyUtm(link: UtmParams): boolean {
+export function hasAnyUtm(link: Partial<UtmParams> | null | undefined): boolean {
+  if (!link) return false;
   return Boolean(
-    link.utmSource.trim() ||
-      link.utmMedium.trim() ||
-      link.utmCampaign.trim() ||
-      link.utmTerm.trim() ||
-      link.utmContent.trim()
+    link.utmSource?.trim() ||
+      link.utmMedium?.trim() ||
+      link.utmCampaign?.trim() ||
+      link.utmTerm?.trim() ||
+      link.utmContent?.trim()
   );
 }
 
@@ -344,9 +345,19 @@ export function getDayKey(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-export function formatPersianDate(ts: Timestamp | Date | null | undefined): string {
-  if (!ts) return 'همین الان';
-  const date = ts instanceof Date ? ts : typeof ts.toDate === 'function' ? ts.toDate() : new Date();
+function toDateSafe(ts: DateValue | undefined): Date | null {
+  if (!ts) return null;
+  if (ts instanceof Date) return Number.isNaN(ts.getTime()) ? null : ts;
+  if (typeof ts === 'string') {
+    const d = new Date(ts);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+export function formatPersianDate(ts: DateValue | undefined): string {
+  const date = toDateSafe(ts);
+  if (!date) return 'همین الان';
   try {
     return new Intl.DateTimeFormat('fa-IR', {
       year: 'numeric',
@@ -358,9 +369,9 @@ export function formatPersianDate(ts: Timestamp | Date | null | undefined): stri
   }
 }
 
-export function formatPersianDateTime(ts: Timestamp | Date | null | undefined): string {
-  if (!ts) return 'همین الان';
-  const date = ts instanceof Date ? ts : typeof ts.toDate === 'function' ? ts.toDate() : new Date();
+export function formatPersianDateTime(ts: DateValue | undefined): string {
+  const date = toDateSafe(ts);
+  if (!date) return 'همین الان';
   try {
     return new Intl.DateTimeFormat('fa-IR', {
       month: 'short',
@@ -391,22 +402,19 @@ export function getExpirationPresetLabel(preset: ExpirationPreset): string {
   return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? '۱ ماه';
 }
 
-export function toMillisSafe(ts: Timestamp | Date | null | undefined): number | null {
-  if (!ts) return null;
-  if (ts instanceof Date) return ts.getTime();
-  if (typeof ts.toMillis === 'function') return ts.toMillis();
-  if (typeof ts.toDate === 'function') return ts.toDate().getTime();
-  return null;
+export function toMillisSafe(ts: DateValue | undefined): number | null {
+  const date = toDateSafe(ts);
+  return date ? date.getTime() : null;
 }
 
-export function isLinkExpired(expiresAt: Timestamp | Date | null | undefined, nowMs = Date.now()): boolean {
+export function isLinkExpired(expiresAt: DateValue | undefined, nowMs = Date.now()): boolean {
   const ms = toMillisSafe(expiresAt);
   if (ms === null) return false;
   return ms <= nowMs;
 }
 
 export function formatRemainingTimeFa(
-  expiresAt: Timestamp | Date | null | undefined,
+  expiresAt: DateValue | undefined,
   nowMs = Date.now()
 ): string | null {
   const ms = toMillisSafe(expiresAt);

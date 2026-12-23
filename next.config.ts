@@ -1,8 +1,4 @@
 import type { NextConfig } from 'next';
-import firebaseAppletConfig from './firebase-applet-config.json';
-
-const firebaseProjectId =
-  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || firebaseAppletConfig.projectId;
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -12,7 +8,6 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
-  // Allow access to remote image placeholder.
   images: {
     remotePatterns: [
       {
@@ -22,15 +17,6 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
-  },
-  async rewrites() {
-    if (!firebaseProjectId) return [];
-    return [
-      {
-        source: '/__/auth/:path*',
-        destination: `https://${firebaseProjectId}.firebaseapp.com/__/auth/:path*`,
-      },
-    ];
   },
   output: 'standalone',
   transpilePackages: ['motion'],

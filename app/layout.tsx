@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { FirebaseProvider } from '@/components/firebase-provider';
+import { AuthProvider } from '@/components/auth-provider';
 
 export const metadata: Metadata = {
   title: 'q4r.ir — کوتاه‌کننده لینک',
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className="font-sans bg-slate-50 dark:bg-[#0b101b] text-slate-900 dark:text-slate-100 antialiased transition-colors duration-150"
       >
         <ErrorBoundary>
-          <FirebaseProvider>{children}</FirebaseProvider>
+          <AuthProvider>{children}</AuthProvider>
         </ErrorBoundary>
       </body>
     </html>

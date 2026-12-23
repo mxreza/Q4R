@@ -137,7 +137,6 @@ export function AnalyticsDrawer({
       await recordClickEvent(link.slug, {
         targetUrl: link.finalUrl,
         isTest: true,
-        overrideReferrer: 'test',
       });
       await loadData(link.slug);
       onClicksChanged(link.slug, Math.max(totalCount + 1, clicks.length + 1));
