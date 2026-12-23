@@ -7,8 +7,17 @@ export class DatabaseNotConfiguredError extends Error {
   }
 }
 
+function resolveDatabaseUrl(): string {
+  return (
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    process.env.NEON_DATABASE_URL?.trim() ||
+    ''
+  );
+}
+
 export function isDbConfigured(): boolean {
-  return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0);
+  return resolveDatabaseUrl().length > 0;
 }
 
 let cachedClient: NeonQueryFunction<false, false> | null = null;
@@ -16,7 +25,7 @@ let cachedUrl: string | null = null;
 let schemaReadyPromise: Promise<void> | null = null;
 
 export function getSql(): NeonQueryFunction<false, false> {
-  const url = process.env.DATABASE_URL?.trim();
+  const url = resolveDatabaseUrl();
   if (!url) {
     throw new DatabaseNotConfiguredError();
   }
