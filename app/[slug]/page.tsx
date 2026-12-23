@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { waitUntil } from '@vercel/functions';
@@ -7,6 +8,15 @@ import { getPublicLinkPg, getPublicUtmPg, recordClickPg } from '@/lib/pg-repo';
 import { SLUG_REGEX, UTM_ID_REGEX, isSafeHttpUrl } from '@/lib/link-utils';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'لینک کوتاه',
+  description: 'این لینک کوتاه توسط q4r.ir مدیریت می‌شود.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function ShortLinkPage({
   params,

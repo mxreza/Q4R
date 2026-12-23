@@ -54,6 +54,11 @@ export const RESERVED_SLUGS = new Set([
   'favicon',
   'robots',
   'sitemap',
+  'manifest',
+  'og-image',
+  'apple-icon',
+  'icon-192',
+  'icon-512',
   '_next',
 ]);
 

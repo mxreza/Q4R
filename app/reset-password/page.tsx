@@ -1,6 +1,16 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { Loader2 } from 'lucide-react';
 import { ResetPasswordClient } from '@/components/reset-password-client';
+
+export const metadata: Metadata = {
+  title: 'تنظیم رمز عبور جدید',
+  description: 'بازنشانی رمز عبور حساب کاربری در کوتاه‌کننده لینک q4r.ir',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function ResetPasswordPage() {
   return (

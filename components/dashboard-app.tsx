@@ -468,7 +468,7 @@ export function DashboardApp() {
         <p className="text-[11px] text-slate-400 dark:text-slate-500">
           ساخته شده توسط{' '}
           <a
-            href="https://mxreza.ir"
+            href="https://q4r.ir/mxr"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
