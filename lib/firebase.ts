@@ -1,12 +1,29 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import { getFirebaseConfig } from './firebase-env';
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const resolvedConfig = getFirebaseConfig();
 
-// Pass firebaseConfig.firestoreDatabaseId explicitly to target the provisioned Enterprise database
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Optional same-domain auth proxy for custom domains (e.g., q4r.ir on Vercel)
+const useAuthProxy =
+  typeof window !== 'undefined' && process.env.NEXT_PUBLIC_FIREBASE_USE_AUTH_PROXY === 'true';
+
+const runtimeFirebaseConfig = {
+  apiKey: resolvedConfig.apiKey,
+  authDomain: useAuthProxy ? window.location.hostname : resolvedConfig.authDomain,
+  projectId: resolvedConfig.projectId,
+  storageBucket: resolvedConfig.storageBucket,
+  messagingSenderId: resolvedConfig.messagingSenderId,
+  appId: resolvedConfig.appId,
+  measurementId: resolvedConfig.measurementId || undefined,
+};
+
+// Singleton initialization so serverless/SSR never re-initializes Firebase
+const app = getApps().length ? getApp() : initializeApp(runtimeFirebaseConfig);
+
+// Pass firestoreDatabaseId explicitly to target the provisioned Enterprise database
+export const db = getFirestore(app, resolvedConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

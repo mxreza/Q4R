@@ -4,10 +4,15 @@ import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, X } from 'lucide-react';
-import { formatDisplayShortUrl, formatShortUrl } from '@/lib/link-utils';
+import {
+  formatDisplayShortUrl,
+  formatDisplayShortUrlWithUtm,
+  formatShortUrl,
+  formatShortUrlWithUtm,
+} from '@/lib/link-utils';
 
 interface QrModalProps {
-  link: { slug: string; title: string; originalUrl: string } | null;
+  link: { slug: string; title: string; originalUrl: string; utmId?: string } | null;
   onClose: () => void;
 }
 
@@ -25,12 +30,22 @@ export function QrModal({ link, onClose }: QrModalProps) {
   const [svgMarkup, setSvgMarkup] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
+  const displayShort = link
+    ? link.utmId
+      ? formatDisplayShortUrlWithUtm(link.slug, link.utmId)
+      : formatDisplayShortUrl(link.slug)
+    : '';
+
   const targetValue = link
     ? mode === 'domain'
-      ? formatShortUrl(link.slug)
-      : typeof window !== 'undefined'
-        ? `${window.location.origin}/${link.slug}`
+      ? link.utmId
+        ? formatShortUrlWithUtm(link.slug, link.utmId)
         : formatShortUrl(link.slug)
+      : typeof window !== 'undefined'
+        ? `${window.location.origin}/${link.slug}${link.utmId ? `?u=${encodeURIComponent(link.utmId)}` : ''}`
+        : link.utmId
+          ? formatShortUrlWithUtm(link.slug, link.utmId)
+          : formatShortUrl(link.slug)
     : '';
 
   useEffect(() => {
@@ -126,7 +141,7 @@ export function QrModal({ link, onClose }: QrModalProps) {
                   کیوآرکد
                 </h2>
                 <p dir="ltr" className="text-xs font-mono text-blue-600 dark:text-blue-400 truncate mt-0.5">
-                  {formatDisplayShortUrl(link.slug)}
+                  {displayShort}
                 </p>
               </div>
               <button
@@ -171,7 +186,7 @@ export function QrModal({ link, onClose }: QrModalProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={dataUrl}
-                      alt={`کیوآرکد ${formatDisplayShortUrl(link.slug)}`}
+                      alt={`کیوآرکد ${displayShort}`}
                       className="w-full h-full object-contain"
                     />
                   ) : (

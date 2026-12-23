@@ -23,12 +23,25 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ixmreza@gmail.com';
+    }
+
+    function isNotBlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBlocked != true;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function isValidSlug(slug) {
       return slug is string && slug.size() >= 3 && slug.size() <= 40 && slug.matches('^[a-zA-Z0-9_-]{3,40}$');
+    }
+
+    function isValidUtmId(utmId) {
+      return utmId is string && utmId.size() >= 1 && utmId.size() <= 32 && utmId.matches('^[a-zA-Z0-9_-]{1,32}$');
     }
 
     function isValidUrl(url, minLen, maxLen) {
@@ -41,8 +54,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/links/$(slug)).data.ownerId == request.auth.uid;
     }
 
+    function isLinkOwnerAfter(slug) {
+      return isSignedIn()
+        && existsAfter(/databases/$(database)/documents/links/$(slug))
+        && getAfter(/databases/$(database)/documents/links/$(slug)).data.ownerId == request.auth.uid;
+    }
+
     function isValidExpiresAt(data) {
       return !('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp;
+    }
+
+    function isValidUtmCount(data) {
+      return !('utmCount' in data) || (data.utmCount is int && data.utmCount >= 0 && data.utmCount <= 20);
     }
 
     function isNotExpired(data) {
@@ -60,7 +83,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'slug', 'ownerId', 'title', 'originalUrl', 'finalUrl',
           'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
-          'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint',
+          'utmCount', 'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint',
           'expiresAt', 'createdAt', 'updatedAt'
         ])
         && isValidSlug(data.slug)
@@ -74,6 +97,7 @@ service cloud.firestore {
         && data.utmCampaign is string && data.utmCampaign.size() <= 120
         && data.utmTerm is string && data.utmTerm.size() <= 100
         && data.utmContent is string && data.utmContent.size() <= 120
+        && isValidUtmCount(data)
         && data.isPinned is bool
         && data.isPasswordProtected is bool
         && data.unlockDocId is string && data.unlockDocId.size() <= 128
@@ -82,6 +106,57 @@ service cloud.firestore {
         && data.passwordHint is string && data.passwordHint.size() <= 120
         && isValidExpiresAt(data)
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUtmProfile(data, slug, utmId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'label',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'finalUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'label',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'finalUrl', 'createdAt', 'updatedAt'
+        ])
+        && isValidUtmId(data.id)
+        && data.id == utmId
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.label is string && data.label.size() <= 80
+        && data.utmSource is string && data.utmSource.size() <= 100
+        && data.utmMedium is string && data.utmMedium.size() <= 100
+        && data.utmCampaign is string && data.utmCampaign.size() <= 120
+        && data.utmTerm is string && data.utmTerm.size() <= 100
+        && data.utmContent is string && data.utmContent.size() <= 120
+        && isValidUrl(data.finalUrl, 10, 2500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicUtm(data, slug, utmId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'targetUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'targetUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'updatedAt'
+        ])
+        && isValidUtmId(data.id)
+        && data.id == utmId
+        && isValidSlug(data.slug)
+        && data.slug == slug
+        && data.targetUrl is string && data.targetUrl.size() <= 2500
+        && (data.targetUrl == '' || isValidUrl(data.targetUrl, 10, 2500))
+        && data.utmSource is string && data.utmSource.size() <= 100
+        && data.utmMedium is string && data.utmMedium.size() <= 100
+        && data.utmCampaign is string && data.utmCampaign.size() <= 120
+        && data.utmTerm is string && data.utmTerm.size() <= 100
+        && data.utmContent is string && data.utmContent.size() <= 120
         && data.updatedAt is timestamp;
     }
 
@@ -137,18 +212,89 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // ---------- /links/{slug} (Private per-owner records) ----------
-    match /links/{slug} {
-      allow get: if isSignedIn()
-        && isValidSlug(slug)
-        && existing().ownerId == request.auth.uid;
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'isBlocked', 'createdAt', 'lastSeenAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'isBlocked', 'createdAt', 'lastSeenAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.photoURL.matches('^$|^https?://\\S+$')
+        && data.role == 'user'
+        && data.isBlocked is bool
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp
+        && data.updatedAt is timestamp;
+    }
 
-      allow list: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid
+    // ---------- /users/{userId} (PII-isolated user profiles) ----------
+    match /users/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin());
+
+      allow list: if isAdmin()
         && request.query.limit != null
         && request.query.limit <= 100;
 
       allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'user'
+        && incoming().isBlocked == false
+        && incoming().createdAt == request.time
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().isBlocked == existing().isBlocked
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'lastSeenAt', 'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().lastSeenAt == existing().lastSeenAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isBlocked', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- /links/{slug} (Private per-owner records) ----------
+    match /links/{slug} {
+      allow get: if isSignedIn()
+        && isValidSlug(slug)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin())
+        && request.query.limit != null
+        && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isNotBlocked()
         && isValidSlug(slug)
         && isValidShortLink(incoming(), slug)
         && incoming().ownerId == request.auth.uid
@@ -162,7 +308,7 @@ service cloud.firestore {
       allow update: if isVerifiedUser()
         && isValidSlug(slug)
         && isValidShortLink(incoming(), slug)
-        && existing().ownerId == request.auth.uid
+        && (existing().ownerId == request.auth.uid || isAdmin())
         && incoming().ownerId == existing().ownerId
         && incoming().slug == existing().slug
         && incoming().createdAt == existing().createdAt
@@ -170,12 +316,21 @@ service cloud.firestore {
         && (
           // Action: Pin / Unpin
           incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt'])
+          // Action: Update cached UTM count
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'utmCount', 'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent', 'finalUrl', 'updatedAt'
+          ])
+          // Action: Admin expire / moderate
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['expiresAt', 'updatedAt'])
+          )
           // Action: Full edit
           || (
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'originalUrl', 'finalUrl',
               'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
-              'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint', 'expiresAt', 'updatedAt'
+              'utmCount', 'isPinned', 'isPasswordProtected', 'unlockDocId', 'passwordHint', 'expiresAt', 'updatedAt'
             ])
             && (!incoming().isPasswordProtected
                 || existsAfter(/databases/$(database)/documents/passwordUnlocks/$(incoming().unlockDocId)))
@@ -184,19 +339,58 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidSlug(slug)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // ---------- /links/{slug}/utms/{utmId} (Owner-managed UTM variants) ----------
+      match /utms/{utmId} {
+        allow get: if isSignedIn()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && (isLinkOwner(slug) || isAdmin());
+
+        allow list: if isSignedIn()
+          && isValidSlug(slug)
+          && resource.data.slug == slug
+          && (isLinkOwner(slug) || isAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && isValidUtmProfile(incoming(), slug, utmId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isLinkOwnerAfter(slug);
+
+        allow update: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && isValidUtmProfile(incoming(), slug, utmId)
+          && incoming().id == existing().id
+          && incoming().slug == existing().slug
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent', 'finalUrl', 'updatedAt'
+          ])
+          && isLinkOwner(slug);
+
+        allow delete: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && (isLinkOwner(slug) || isAdmin());
+      }
 
       // ---------- /links/{slug}/clicks/{clickId} (Append-only click logs) ----------
       match /clicks/{clickId} {
         allow get: if isSignedIn()
           && isValidSlug(slug)
           && isValidId(clickId)
-          && isLinkOwner(slug);
+          && (isLinkOwner(slug) || isAdmin());
 
         allow list: if isSignedIn()
           && isValidSlug(slug)
           && resource.data.slug == slug
-          && isLinkOwner(slug);
+          && (isLinkOwner(slug) || isAdmin());
 
         allow create: if isValidSlug(slug)
           && isValidId(clickId)
@@ -210,7 +404,7 @@ service cloud.firestore {
         allow delete: if isVerifiedUser()
           && isValidSlug(slug)
           && isValidId(clickId)
-          && isLinkOwner(slug);
+          && (isLinkOwner(slug) || isAdmin());
       }
     }
 
@@ -231,14 +425,52 @@ service cloud.firestore {
         && isValidPublicLink(incoming(), slug)
         && incoming().slug == existing().slug
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'targetUrl', 'isPasswordProtected', 'passwordHint', 'expiresAt', 'updatedAt'
-        ])
-        && isLinkOwner(slug);
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'targetUrl', 'isPasswordProtected', 'passwordHint', 'expiresAt', 'updatedAt'
+            ])
+            && isLinkOwner(slug)
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['expiresAt', 'updatedAt'])
+          )
+        );
 
       allow delete: if isVerifiedUser()
         && isValidSlug(slug)
-        && isLinkOwner(slug);
+        && (isLinkOwner(slug) || isAdmin());
+
+      // ---------- /publicLinks/{slug}/utms/{utmId} (Public get-only UTM redirect lookup) ----------
+      match /utms/{utmId} {
+        allow get: if isValidSlug(slug) && isValidUtmId(utmId);
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && isValidPublicUtm(incoming(), slug, utmId)
+          && incoming().updatedAt == request.time
+          && isLinkOwnerAfter(slug);
+
+        allow update: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && isValidPublicUtm(incoming(), slug, utmId)
+          && incoming().id == existing().id
+          && incoming().slug == existing().slug
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetUrl', 'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent', 'updatedAt'
+          ])
+          && isLinkOwner(slug);
+
+        allow delete: if isVerifiedUser()
+          && isValidSlug(slug)
+          && isValidUtmId(utmId)
+          && (isLinkOwner(slug) || isAdmin());
+      }
     }
 
     // ---------- /passwordUnlocks/{unlockId} (Hashed password lookup) ----------
@@ -257,7 +489,7 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidId(unlockId)
-        && existing().ownerId == request.auth.uid;
+        && (existing().ownerId == request.auth.uid || isAdmin());
     }
   }
 }

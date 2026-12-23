@@ -5,28 +5,45 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, Clock, ExternalLink, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import {
   SLUG_REGEX,
+  UTM_ID_REGEX,
+  buildFinalUrlWithUtm,
   formatDisplayShortUrl,
   formatPersianDateTime,
   isLinkExpired,
   isSafeHttpUrl,
   type PublicLink,
+  type PublicUtm,
 } from '@/lib/link-utils';
 import {
   fetchPublicLink,
+  fetchPublicUtm,
   recordClickEvent,
   unlockProtectedLink,
 } from '@/lib/link-service';
 
 interface RedirectGateProps {
   slug: string;
+  utmId?: string;
+  initialState?: 'not_found' | 'expired';
+  initialExpiresAtIso?: string | null;
 }
 
 type GateState = 'loading' | 'not_found' | 'expired' | 'locked' | 'redirecting' | 'error';
 
-export function RedirectGate({ slug }: RedirectGateProps) {
+export function RedirectGate({
+  slug,
+  utmId,
+  initialState,
+  initialExpiresAtIso = null,
+}: RedirectGateProps) {
   const isSlugValid = SLUG_REGEX.test(slug);
-  const [state, setState] = useState<GateState>(isSlugValid ? 'loading' : 'not_found');
+  const validUtmId = utmId && UTM_ID_REGEX.test(utmId) ? utmId : '';
+  const resolvedInitialState: GateState = !isSlugValid
+    ? 'not_found'
+    : initialState ?? 'loading';
+  const [state, setState] = useState<GateState>(resolvedInitialState);
   const [meta, setMeta] = useState<PublicLink | null>(null);
+  const [activeUtm, setActiveUtm] = useState<PublicUtm | null>(null);
   const [destination, setDestination] = useState<string>('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,19 +51,23 @@ export function RedirectGate({ slug }: RedirectGateProps) {
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isSlugValid) return;
+    if (!isSlugValid || initialState) return;
 
     let cancelled = false;
 
     const resolveLink = async () => {
       try {
-        const publicDoc = await fetchPublicLink(slug);
+        const [publicDoc, publicUtm] = await Promise.all([
+          fetchPublicLink(slug),
+          validUtmId ? fetchPublicUtm(slug, validUtmId) : Promise.resolve(null),
+        ]);
         if (cancelled) return;
         if (!publicDoc) {
           setState('not_found');
           return;
         }
         setMeta(publicDoc);
+        if (publicUtm) setActiveUtm(publicUtm);
 
         if (isLinkExpired(publicDoc.expiresAt)) {
           setState('expired');
@@ -58,22 +79,27 @@ export function RedirectGate({ slug }: RedirectGateProps) {
           return;
         }
 
-        if (!isSafeHttpUrl(publicDoc.targetUrl)) {
+        const resolvedTarget =
+          publicUtm && publicUtm.targetUrl && isSafeHttpUrl(publicUtm.targetUrl)
+            ? publicUtm.targetUrl
+            : publicDoc.targetUrl;
+
+        if (!isSafeHttpUrl(resolvedTarget)) {
           setState('error');
           return;
         }
 
-        setDestination(publicDoc.targetUrl);
+        setDestination(resolvedTarget);
         setState('redirecting');
 
         try {
-          await recordClickEvent(slug, { targetUrl: publicDoc.targetUrl, isTest: false });
+          await recordClickEvent(slug, { targetUrl: resolvedTarget, isTest: false });
         } catch {
           // Do not block redirect
         }
 
         if (!cancelled) {
-          window.location.replace(publicDoc.targetUrl);
+          window.location.replace(resolvedTarget);
         }
       } catch {
         if (!cancelled) setState('error');
@@ -85,7 +111,7 @@ export function RedirectGate({ slug }: RedirectGateProps) {
     return () => {
       cancelled = true;
     };
-  }, [slug, isSlugValid]);
+  }, [slug, isSlugValid, validUtmId, initialState]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,22 +123,23 @@ export function RedirectGate({ slug }: RedirectGateProps) {
 
     setUnlocking(true);
     try {
-      const targetUrl = await unlockProtectedLink(slug, password.trim());
-      if (!targetUrl || !isSafeHttpUrl(targetUrl)) {
+      const unlockedUrl = await unlockProtectedLink(slug, password.trim());
+      if (!unlockedUrl || !isSafeHttpUrl(unlockedUrl)) {
         setPasswordError('رمز عبور اشتباه است.');
         return;
       }
 
-      setDestination(targetUrl);
+      const finalTarget = activeUtm ? buildFinalUrlWithUtm(unlockedUrl, activeUtm) : unlockedUrl;
+      setDestination(finalTarget);
       setState('redirecting');
 
       try {
-        await recordClickEvent(slug, { targetUrl, isTest: false });
+        await recordClickEvent(slug, { targetUrl: finalTarget, isTest: false });
       } catch {
         // Never block visitor redirect
       }
 
-      window.location.replace(targetUrl);
+      window.location.replace(finalTarget);
     } catch {
       setPasswordError('خطا در بررسی رمز.');
     } finally {
@@ -164,9 +191,12 @@ export function RedirectGate({ slug }: RedirectGateProps) {
               <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 این لینک منقضی شده است
               </p>
-              {meta?.expiresAt && (
+              {(meta?.expiresAt || initialExpiresAtIso) && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  زمان انقضا: {formatPersianDateTime(meta.expiresAt)}
+                  زمان انقضا:{' '}
+                  {formatPersianDateTime(
+                    meta?.expiresAt ?? (initialExpiresAtIso ? new Date(initialExpiresAtIso) : null)
+                  )}
                 </p>
               )}
             </div>

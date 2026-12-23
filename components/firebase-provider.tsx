@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -15,6 +16,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleProvider } from '@/lib/firebase';
+import { upsertUserProfile } from '@/lib/link-service';
 
 interface FirebaseAuthContextValue {
   user: User | null;
@@ -53,6 +55,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const syncedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
@@ -60,6 +63,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       (nextUser) => {
         setUser(nextUser);
         setAuthReady(true);
+        if (nextUser && syncedUidRef.current !== nextUser.uid) {
+          syncedUidRef.current = nextUser.uid;
+          void upsertUserProfile(nextUser);
+        } else if (!nextUser) {
+          syncedUidRef.current = null;
+        }
       },
       () => {
         setUser(null);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertCircle,
@@ -8,6 +9,7 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import { LinkCreator } from './link-creator';
 import { LinksTable } from './links-table';
@@ -16,6 +18,7 @@ import { QrModal } from './qr-modal';
 import { AnalyticsDrawer } from './analytics-drawer';
 import { EditLinkModal } from './edit-link-modal';
 import { DeleteConfirmModal } from './delete-confirm-modal';
+import { UtmManagerModal } from './utm-manager-modal';
 import { ThemeToggle } from './theme-toggle';
 import { useFirebaseAuth } from './firebase-provider';
 import {
@@ -24,7 +27,14 @@ import {
   fetchLinkClickCount,
   togglePinLink,
 } from '@/lib/link-service';
-import { SHORT_DOMAIN, formatNumberFa, type ShortLink } from '@/lib/link-utils';
+import {
+  SHORT_DOMAIN,
+  buildFinalUrlWithUtm,
+  formatNumberFa,
+  isAdminEmail,
+  type ShortLink,
+  type UtmProfileInput,
+} from '@/lib/link-utils';
 import { getFriendlyErrorMessage } from '@/lib/firestore-errors';
 
 type ActiveView = 'home' | 'analytics';
@@ -46,10 +56,14 @@ export function DashboardApp() {
   const [clickCounts, setClickCounts] = useState<Record<string, number>>({});
   const [loadingLinks, setLoadingLinks] = useState(false);
 
-  const [qrLink, setQrLink] = useState<Pick<ShortLink, 'slug' | 'title' | 'originalUrl'> | null>(
-    null
-  );
+  const [qrLink, setQrLink] = useState<{
+    slug: string;
+    title: string;
+    originalUrl: string;
+    utmId?: string;
+  } | null>(null);
   const [reportLink, setReportLink] = useState<ShortLink | null>(null);
+  const [utmLink, setUtmLink] = useState<ShortLink | null>(null);
   const [editLink, setEditLink] = useState<ShortLink | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ShortLink | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -162,6 +176,7 @@ export function DashboardApp() {
     setLinks([]);
     setClickCounts({});
     setReportLink(null);
+    setUtmLink(null);
     setEditLink(null);
     setDeleteTarget(null);
     setQrLink(null);
@@ -198,6 +213,7 @@ export function DashboardApp() {
         return next;
       });
       if (reportLink?.slug === removedSlug) setReportLink(null);
+      if (utmLink?.slug === removedSlug) setUtmLink(null);
       setDeleteTarget(null);
       showToast('حذف شد');
     } catch (error) {
@@ -269,6 +285,17 @@ export function DashboardApp() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {user && isAdminEmail(user.email) && (
+              <Link
+                href="/admin"
+                title="پنل ادمین"
+                aria-label="پنل ادمین"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-lg border border-blue-200 dark:border-blue-800/80 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">پنل ادمین</span>
+              </Link>
+            )}
             {user && (
               <>
                 <div className="hidden md:flex items-center gap-2 pl-3 border-l border-slate-200 dark:border-slate-700">
@@ -397,6 +424,7 @@ export function DashboardApp() {
                     onTogglePin={handleTogglePin}
                     onOpenQr={(link) => setQrLink(link)}
                     onOpenReport={(link) => setReportLink(link)}
+                    onOpenUtmManager={(link) => setUtmLink(link)}
                     onEdit={(link) => setEditLink(link)}
                     onDelete={(link) => setDeleteTarget(link)}
                   />
@@ -454,10 +482,43 @@ export function DashboardApp() {
       <QrModal link={qrLink} onClose={() => setQrLink(null)} />
 
       <AnalyticsDrawer
+        key={reportLink?.slug ?? 'report-closed'}
         link={reportLink}
         totalCount={reportLink ? clickCounts[reportLink.slug] ?? 0 : 0}
         onClose={() => setReportLink(null)}
         onClicksChanged={handleClicksChanged}
+      />
+
+      <UtmManagerModal
+        key={utmLink?.slug ?? 'utm-closed'}
+        link={utmLink}
+        onClose={() => setUtmLink(null)}
+        onOpenQr={(item) => setQrLink(item)}
+        onSaved={(slug: string, count: number, primary: UtmProfileInput | null) => {
+          setLinks((prev) =>
+            prev.map((item) => {
+              if (item.slug !== slug) return item;
+              const nextUtm = primary ?? {
+                utmSource: '',
+                utmMedium: '',
+                utmCampaign: '',
+                utmTerm: '',
+                utmContent: '',
+              };
+              return {
+                ...item,
+                utmCount: count,
+                utmSource: nextUtm.utmSource,
+                utmMedium: nextUtm.utmMedium,
+                utmCampaign: nextUtm.utmCampaign,
+                utmTerm: nextUtm.utmTerm,
+                utmContent: nextUtm.utmContent,
+                finalUrl: buildFinalUrlWithUtm(item.originalUrl, nextUtm),
+              };
+            })
+          );
+          showToast('ذخیره شد');
+        }}
       />
 
       <EditLinkModal

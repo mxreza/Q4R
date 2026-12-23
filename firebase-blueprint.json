@@ -36,13 +36,17 @@
           "minLength": 10,
           "maxLength": 2500,
           "pattern": "^https?://\\S+$",
-          "description": "Destination URL with UTM parameters appended."
+          "description": "Primary destination URL with default UTM parameters appended."
         },
         "utmSource": { "type": "string", "maxLength": 100 },
         "utmMedium": { "type": "string", "maxLength": 100 },
         "utmCampaign": { "type": "string", "maxLength": 120 },
         "utmTerm": { "type": "string", "maxLength": 100 },
         "utmContent": { "type": "string", "maxLength": 120 },
+        "utmCount": {
+          "type": "integer",
+          "description": "Optional cached count of defined UTM profiles under /links/{slug}/utms (0..20)."
+        },
         "isPinned": { "type": "boolean" },
         "isPasswordProtected": { "type": "boolean" },
         "unlockDocId": {
@@ -75,6 +79,93 @@
         "unlockDocId",
         "passwordHint",
         "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UtmProfile": {
+      "title": "UtmProfile",
+      "description": "Named UTM campaign variant belonging to a short link, accessible at q4r.ir/{slug}?u={id}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]{1,32}$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "label": { "type": "string", "maxLength": 80 },
+        "utmSource": { "type": "string", "maxLength": 100 },
+        "utmMedium": { "type": "string", "maxLength": 100 },
+        "utmCampaign": { "type": "string", "maxLength": 120 },
+        "utmTerm": { "type": "string", "maxLength": 100 },
+        "utmContent": { "type": "string", "maxLength": 120 },
+        "finalUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500,
+          "pattern": "^https?://\\S+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "label",
+        "utmSource",
+        "utmMedium",
+        "utmCampaign",
+        "utmTerm",
+        "utmContent",
+        "finalUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicUtm": {
+      "title": "PublicUtm",
+      "description": "Public get-only projection for resolving q4r.ir/{slug}?u={id}. Empty targetUrl when parent link is password-protected.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_-]{1,32}$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]{3,40}$"
+        },
+        "targetUrl": {
+          "type": "string",
+          "maxLength": 2500,
+          "pattern": "^$|^https?://\\S+$"
+        },
+        "utmSource": { "type": "string", "maxLength": 100 },
+        "utmMedium": { "type": "string", "maxLength": 100 },
+        "utmCampaign": { "type": "string", "maxLength": 120 },
+        "utmTerm": { "type": "string", "maxLength": 100 },
+        "utmContent": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "targetUrl",
+        "utmSource",
+        "utmMedium",
+        "utmCampaign",
+        "utmTerm",
+        "utmContent",
         "updatedAt"
       ]
     },
@@ -180,12 +271,66 @@
         "isTest",
         "createdAt"
       ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile record for admin directory and block status. Accessible only by the user themselves or verified admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"]
+        },
+        "isBlocked": {
+          "type": "boolean"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "isBlocked",
+        "createdAt",
+        "lastSeenAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated from public access; readable by owner and admin, listable/blockable only by admin."
+    },
     "/links/{slug}": {
       "schema": { "$ref": "#/entities/ShortLink" },
       "description": "Private short link records owned by authenticated users and keyed by unique slug."
+    },
+    "/links/{slug}/utms/{utmId}": {
+      "schema": { "$ref": "#/entities/UtmProfile" },
+      "description": "Owner-managed UTM campaign variants for a short link."
     },
     "/links/{slug}/clicks/{clickId}": {
       "schema": { "$ref": "#/entities/ClickEvent" },
@@ -194,6 +339,10 @@
     "/publicLinks/{slug}": {
       "schema": { "$ref": "#/entities/PublicLink" },
       "description": "Public get-only redirect metadata without leaking ownerId or locked target URLs."
+    },
+    "/publicLinks/{slug}/utms/{utmId}": {
+      "schema": { "$ref": "#/entities/PublicUtm" },
+      "description": "Public get-only UTM variant lookup for resolving ?u={utmId} redirects without leaking locked URLs."
     },
     "/passwordUnlocks/{unlockId}": {
       "schema": { "$ref": "#/entities/PasswordUnlock" },

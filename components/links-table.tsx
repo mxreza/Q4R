@@ -13,6 +13,7 @@ import {
   Pencil,
   Pin,
   Search,
+  Tag,
   Trash2,
 } from 'lucide-react';
 import {
@@ -39,6 +40,7 @@ interface LinksTableProps {
   onTogglePin: (link: ShortLink) => void;
   onOpenQr: (link: ShortLink) => void;
   onOpenReport: (link: ShortLink) => void;
+  onOpenUtmManager: (link: ShortLink) => void;
   onEdit: (link: ShortLink) => void;
   onDelete: (link: ShortLink) => void;
 }
@@ -73,6 +75,7 @@ export function LinksTable({
   onTogglePin,
   onOpenQr,
   onOpenReport,
+  onOpenUtmManager,
   onEdit,
   onDelete,
 }: LinksTableProps) {
@@ -93,7 +96,9 @@ export function LinksTable({
       if (filter === 'pinned' && !item.isPinned) return false;
       if (filter === 'protected' && !item.isPasswordProtected) return false;
       if (filter === 'expired' && !isLinkExpired(item.expiresAt, nowMs)) return false;
-      if (filter === 'utm' && !hasAnyUtm(item)) return false;
+      if (filter === 'utm' && !hasAnyUtm(item) && !(item.utmCount && item.utmCount > 0)) {
+        return false;
+      }
       if (!q) return true;
       return (
         item.slug.toLowerCase().includes(q) ||
@@ -225,6 +230,7 @@ export function LinksTable({
             const letter = (domain[0] || 'L').toUpperCase();
             const isCopied = copiedSlug === link.slug;
             const utmActive = hasAnyUtm(link);
+            const utmCount = link.utmCount ?? (utmActive ? 1 : 0);
             const expired = isLinkExpired(link.expiresAt, nowMs);
             const remainingLabel = formatRemainingTimeFa(link.expiresAt, nowMs);
 
@@ -284,12 +290,26 @@ export function LinksTable({
                       </p>
                     </div>
 
-                    {(link.title || utmActive) && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {link.title}
-                        {link.title && utmActive ? ' · ' : ''}
-                        {utmActive ? `UTM${link.utmSource ? `: ${link.utmSource}` : ''}` : ''}
-                      </p>
+                    {(link.title || utmCount > 0) && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {link.title && <span className="truncate">{link.title}</span>}
+                        {link.title && utmCount > 0 && <span aria-hidden="true">·</span>}
+                        {utmCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenUtmManager(link)}
+                            className="inline-flex items-center gap-1 font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+                          >
+                            <Tag className="w-3 h-3 shrink-0" />
+                            <span className="tabular-nums">{formatNumberFa(utmCount)} UTM</span>
+                            {link.utmSource && utmCount === 1 && (
+                              <span dir="ltr" className="font-mono text-slate-500 dark:text-slate-400">
+                                ({link.utmSource})
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
 
@@ -321,10 +341,10 @@ export function LinksTable({
                     </span>
                   )}
 
-                  {!expired && remainingLabel && (
+                  {!expired && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span>{remainingLabel}</span>
+                      <span>{remainingLabel ?? 'دائمی'}</span>
                     </>
                   )}
 
@@ -367,6 +387,19 @@ export function LinksTable({
                       }`}
                     >
                       <Pin className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenUtmManager(link)}
+                      title="مدیریت UTMها"
+                      aria-label="مدیریت UTMها"
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
+                        utmCount > 0
+                          ? 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/15'
+                          : 'text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Tag className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"

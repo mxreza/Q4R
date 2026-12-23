@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, Clock, Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { AlertCircle, Clock, Eye, EyeOff, Loader2, Tag, X } from 'lucide-react';
 import {
   EXPIRATION_OPTIONS,
   FIELD_LIMITS,
@@ -10,13 +10,16 @@ import {
   computeExpiresAt,
   formatDisplayShortUrl,
   formatPersianDateTime,
+  hasAnyUtm,
   isLinkExpired,
   normalizeAndValidateUrl,
   type ExpirationPreset,
   type ShortLink,
+  type UtmProfileInput,
 } from '@/lib/link-utils';
-import { updateShortLink } from '@/lib/link-service';
+import { fetchLinkUtms, updateShortLink } from '@/lib/link-service';
 import { getFriendlyErrorMessage } from '@/lib/firestore-errors';
+import { createEmptyUtmProfile, UtmProfilesEditor } from './utm-profiles-editor';
 
 interface EditLinkModalProps {
   link: ShortLink | null;
@@ -35,14 +38,27 @@ function EditLinkForm({
 }) {
   const [title, setTitle] = useState(link.title);
   const [originalUrl, setOriginalUrl] = useState(link.originalUrl);
-  const [utmSource, setUtmSource] = useState(link.utmSource);
-  const [utmMedium, setUtmMedium] = useState(link.utmMedium);
-  const [utmCampaign, setUtmCampaign] = useState(link.utmCampaign);
-  const [utmTerm, setUtmTerm] = useState(link.utmTerm);
-  const [utmContent, setUtmContent] = useState(link.utmContent);
+  const [utmProfiles, setUtmProfiles] = useState<UtmProfileInput[]>(() =>
+    hasAnyUtm(link)
+      ? [
+          {
+            id: link.utmSource
+              ? link.utmSource.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'default'
+              : 'default',
+            label: link.utmSource || 'UTM اصلی',
+            utmSource: link.utmSource,
+            utmMedium: link.utmMedium,
+            utmCampaign: link.utmCampaign,
+            utmTerm: link.utmTerm,
+            utmContent: link.utmContent,
+          },
+        ]
+      : [createEmptyUtmProfile()]
+  );
+  const [loadingUtms, setLoadingUtms] = useState(true);
   const [isPinned, setIsPinned] = useState(link.isPinned);
   const [expirationChoice, setExpirationChoice] = useState<'keep' | ExpirationPreset>(
-    link.expiresAt ? 'keep' : '90d'
+    link.expiresAt ? 'keep' : '30d'
   );
   const [isPasswordProtected, setIsPasswordProtected] = useState(link.isPasswordProtected);
   const [password, setPassword] = useState('');
@@ -51,6 +67,36 @@ function EditLinkForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currentlyExpired = isLinkExpired(link.expiresAt);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLinkUtms(link.slug)
+      .then((rows) => {
+        if (cancelled) return;
+        if (rows.length > 0) {
+          setUtmProfiles(
+            rows.map((r) => ({
+              id: r.id,
+              label: r.label,
+              utmSource: r.utmSource,
+              utmMedium: r.utmMedium,
+              utmCampaign: r.utmCampaign,
+              utmTerm: r.utmTerm,
+              utmContent: r.utmContent,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback to seeded state silently
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingUtms(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [link.slug]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,14 +108,15 @@ function EditLinkForm({
       return;
     }
 
-    const nextFinalUrl = buildFinalUrlWithUtm(validUrl, {
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      utmTerm,
-      utmContent,
-    });
+    const activeUtm = utmProfiles.find((p) => hasAnyUtm(p)) ?? {
+      utmSource: '',
+      utmMedium: '',
+      utmCampaign: '',
+      utmTerm: '',
+      utmContent: '',
+    };
 
+    const nextFinalUrl = buildFinalUrlWithUtm(validUrl, activeUtm);
     const destinationChanged = nextFinalUrl !== link.finalUrl;
 
     if (isPasswordProtected) {
@@ -99,11 +146,12 @@ function EditLinkForm({
       await updateShortLink(link, {
         title,
         originalUrl: validUrl,
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmTerm,
-        utmContent,
+        utmSource: activeUtm.utmSource,
+        utmMedium: activeUtm.utmMedium,
+        utmCampaign: activeUtm.utmCampaign,
+        utmTerm: activeUtm.utmTerm,
+        utmContent: activeUtm.utmContent,
+        utmProfiles,
         isPinned,
         isPasswordProtected,
         password: password.trim(),
@@ -153,54 +201,22 @@ function EditLinkForm({
         />
       </div>
 
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            type="text"
-            dir="ltr"
-            value={utmSource}
-            onChange={(e) => setUtmSource(e.target.value)}
-            placeholder="utm_source"
-            maxLength={FIELD_LIMITS.utmSourceMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            dir="ltr"
-            value={utmMedium}
-            onChange={(e) => setUtmMedium(e.target.value)}
-            placeholder="utm_medium"
-            maxLength={FIELD_LIMITS.utmMediumMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            dir="ltr"
-            value={utmCampaign}
-            onChange={(e) => setUtmCampaign(e.target.value)}
-            placeholder="utm_campaign"
-            maxLength={FIELD_LIMITS.utmCampaignMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            dir="ltr"
-            value={utmTerm}
-            onChange={(e) => setUtmTerm(e.target.value)}
-            placeholder="utm_term"
-            maxLength={FIELD_LIMITS.utmTermMax}
-            className="w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            dir="ltr"
-            value={utmContent}
-            onChange={(e) => setUtmContent(e.target.value)}
-            placeholder="utm_content"
-            maxLength={FIELD_LIMITS.utmContentMax}
-            className="sm:col-span-2 w-full px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
-          />
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Tag className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span>پروفایل‌های UTM</span>
+          </span>
+          {loadingUtms && (
+            <Loader2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
+          )}
         </div>
+        <UtmProfilesEditor
+          profiles={utmProfiles}
+          onChange={setUtmProfiles}
+          originalUrl={originalUrl}
+          slug={link.slug}
+        />
       </div>
 
       <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
@@ -262,7 +278,7 @@ function EditLinkForm({
             <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span>مدت زمان انقضا</span>
           </span>
-          {link.expiresAt && (
+          {link.expiresAt ? (
             <span
               className={`text-[11px] ${
                 currentlyExpired
@@ -272,6 +288,10 @@ function EditLinkForm({
             >
               {currentlyExpired ? 'منقضی‌شده در ' : 'انقضای فعلی: '}
               {formatPersianDateTime(link.expiresAt)}
+            </span>
+          ) : (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              وضعیت فعلی: دائمی (بدون انقضا)
             </span>
           )}
         </div>

@@ -15,13 +15,27 @@ export const FIELD_LIMITS = {
   utmCampaignMax: 120,
   utmTermMax: 100,
   utmContentMax: 120,
+  utmIdMax: 32,
+  utmLabelMax: 80,
+  maxUtmProfiles: 20,
   passwordHintMax: 120,
   browserMax: 40,
   osMax: 40,
   referrerMax: 120,
+  emailMax: 200,
+  displayNameMax: 120,
+  photoURLMax: 500,
 } as const;
 
+export const ADMIN_EMAILS = ['ixmreza@gmail.com'] as const;
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return (ADMIN_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
+}
+
 export const SLUG_REGEX = /^[a-zA-Z0-9_-]{3,40}$/;
+export const UTM_ID_REGEX = /^[a-zA-Z0-9_-]{1,32}$/;
 export const URL_REGEX = /^https?:\/\/\S+$/;
 
 export const RESERVED_SLUGS = new Set([
@@ -49,22 +63,44 @@ export interface UtmParams {
   utmContent: string;
 }
 
-export type ExpirationPreset = '1d' | '3d' | '7d' | '30d' | '90d';
+export type ExpirationPreset = '1d' | '7d' | '30d' | '180d' | '365d' | 'never';
 
 export interface ExpirationOption {
   id: ExpirationPreset;
   label: string;
   shortLabel: string;
-  durationMs: number;
+  durationMs: number | null;
 }
 
 export const EXPIRATION_OPTIONS: readonly ExpirationOption[] = [
   { id: '1d', label: '۱ روز', shortLabel: '۱ روز', durationMs: 24 * 60 * 60 * 1000 },
-  { id: '3d', label: '۳ روز', shortLabel: '۳ روز', durationMs: 3 * 24 * 60 * 60 * 1000 },
   { id: '7d', label: '۱ هفته', shortLabel: '۱ هفته', durationMs: 7 * 24 * 60 * 60 * 1000 },
   { id: '30d', label: '۱ ماه', shortLabel: '۱ ماه', durationMs: 30 * 24 * 60 * 60 * 1000 },
-  { id: '90d', label: '۳ ماه', shortLabel: '۳ ماه', durationMs: 90 * 24 * 60 * 60 * 1000 },
+  { id: '180d', label: '۶ ماه', shortLabel: '۶ ماه', durationMs: 180 * 24 * 60 * 60 * 1000 },
+  { id: '365d', label: '۱ سال', shortLabel: '۱ سال', durationMs: 365 * 24 * 60 * 60 * 1000 },
+  { id: 'never', label: 'بی‌نهایت', shortLabel: 'بی‌نهایت', durationMs: null },
 ] as const;
+
+export interface UtmProfile extends UtmParams {
+  id: string;
+  slug: string;
+  label: string;
+  finalUrl: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface PublicUtm extends UtmParams {
+  id: string;
+  slug: string;
+  targetUrl: string;
+  updatedAt: Timestamp | null;
+}
+
+export interface UtmProfileInput extends UtmParams {
+  id: string;
+  label: string;
+}
 
 export interface ShortLink extends UtmParams {
   slug: string;
@@ -72,6 +108,7 @@ export interface ShortLink extends UtmParams {
   title: string;
   originalUrl: string;
   finalUrl: string;
+  utmCount?: number;
   isPinned: boolean;
   isPasswordProtected: boolean;
   unlockDocId: string;
@@ -106,6 +143,18 @@ export interface ClickEvent {
   createdAt: Timestamp | null;
 }
 
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  role: 'user';
+  isBlocked: boolean;
+  createdAt: Timestamp | null;
+  lastSeenAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface LinkFormInput extends UtmParams {
   slug: string;
   title: string;
@@ -115,6 +164,7 @@ export interface LinkFormInput extends UtmParams {
   password: string;
   passwordHint: string;
   expiresAt: Date | null;
+  utmProfiles?: UtmProfileInput[];
 }
 
 export function sanitizeSlugInput(value: string): string {
@@ -238,6 +288,55 @@ export function formatDisplayShortUrl(slug: string): string {
   return `${SHORT_DOMAIN}/${slug}`;
 }
 
+export function sanitizeUtmId(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9_-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^[-_]+|[-_]+$/g, '')
+    .slice(0, FIELD_LIMITS.utmIdMax);
+}
+
+export function deriveUtmId(
+  input: { id?: string; utmSource?: string; utmCampaign?: string; label?: string },
+  existingIds: Set<string> = new Set(),
+  fallbackIndex = 1
+): string {
+  const candidates = [input.id || '', input.utmSource || '', input.utmCampaign || '', input.label || ''];
+  let base = '';
+  for (const c of candidates) {
+    const cleaned = sanitizeUtmId(c);
+    if (cleaned) {
+      base = cleaned;
+      break;
+    }
+  }
+  if (!base) {
+    base = `utm-${fallbackIndex}`;
+  }
+  if (!existingIds.has(base)) {
+    return base;
+  }
+  for (let i = 2; i < 100; i++) {
+    const suffix = `-${i}`;
+    const candidate = `${base.slice(0, FIELD_LIMITS.utmIdMax - suffix.length)}${suffix}`;
+    if (!existingIds.has(candidate)) {
+      return candidate;
+    }
+  }
+  return `utm-${Date.now().toString(36).slice(-6)}`;
+}
+
+export function formatShortUrlWithUtm(slug: string, utmId: string): string {
+  return `${SHORT_BASE_URL}/${slug}?u=${encodeURIComponent(utmId)}`;
+}
+
+export function formatDisplayShortUrlWithUtm(slug: string, utmId: string): string {
+  return `${SHORT_DOMAIN}/${slug}?u=${utmId}`;
+}
+
 export function getDayKey(date: Date = new Date()): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -289,7 +388,7 @@ export function computeExpiresAt(preset: ExpirationPreset, fromMs = Date.now()):
 }
 
 export function getExpirationPresetLabel(preset: ExpirationPreset): string {
-  return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? '۳ ماه';
+  return EXPIRATION_OPTIONS.find((item) => item.id === preset)?.shortLabel ?? '۱ ماه';
 }
 
 export function toMillisSafe(ts: Timestamp | Date | null | undefined): number | null {
