@@ -24,6 +24,7 @@ import {
 import { downloadLinksCsv, downloadLinksExcel } from '@/lib/export-links';
 import {
   extractDomain,
+  formatAutoDeleteRemainingFa,
   formatDisplayShortUrl,
   formatNumberFa,
   formatPersianDate,
@@ -441,7 +442,14 @@ export function LinksTable({
                         <span>فعال</span>
                       </span>
                     )}
-                    {!expired && (
+                    {expired ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-rose-600/80 dark:text-rose-400/80">
+                          {formatAutoDeleteRemainingFa(batch.expiresAt, nowMs)}
+                        </span>
+                      </>
+                    ) : (
                       <>
                         <span aria-hidden="true">·</span>
                         <span>{remainingLabel ?? 'دائمی'}</span>
@@ -634,7 +642,14 @@ export function LinksTable({
                     </span>
                   )}
 
-                  {!expired && (
+                  {expired ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-rose-600/80 dark:text-rose-400/80">
+                        {formatAutoDeleteRemainingFa(link.expiresAt, nowMs)}
+                      </span>
+                    </>
+                  ) : (
                     <>
                       <span aria-hidden="true">·</span>
                       <span>{remainingLabel ?? 'دائمی'}</span>

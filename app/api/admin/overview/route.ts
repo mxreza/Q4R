@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/auth-server';
 import { ensureSchema } from '@/lib/db';
 import { mapLinkRow, mapUserRow } from '@/lib/pg-repo';
 import { handleApiError } from '@/lib/api-response';
+import { purgeExpiredLinksMaybe } from '@/lib/cleanup';
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
     }
 
     const sql = await ensureSchema();
+    await purgeExpiredLinksMaybe(sql);
     const [userRows, linkRows, countRows] = await Promise.all([
       sql`
         SELECT id, email, display_name, role, is_blocked, created_at, last_seen_at, updated_at

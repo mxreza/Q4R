@@ -448,6 +448,21 @@ export function formatRemainingTimeFa(
   return `${formatNumberFa(days)} روز مانده`;
 }
 
+export const EXPIRED_LINK_RETENTION_DAYS = 30;
+
+export function formatAutoDeleteRemainingFa(
+  expiresAt: DateValue | undefined,
+  nowMs = Date.now()
+): string | null {
+  const ms = toMillisSafe(expiresAt);
+  if (ms === null || ms > nowMs) return null;
+  const deleteAtMs = ms + EXPIRED_LINK_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const diff = deleteAtMs - nowMs;
+  if (diff <= 0) return 'در صف حذف خودکار';
+  const days = Math.max(1, Math.ceil(diff / (24 * 60 * 60 * 1000)));
+  return `حذف خودکار: ${formatNumberFa(days)} روز دیگر`;
+}
+
 export function formatDayLabelFa(dayKey: string): string {
   const [y, m, d] = dayKey.split('-').map(Number);
   if (!y || !m || !d) return dayKey;

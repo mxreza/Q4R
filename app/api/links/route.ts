@@ -10,6 +10,7 @@ import {
 import { mapLinkRow, normalizeUtmProfilesServer, syncUtmsPg } from '@/lib/pg-repo';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { handleApiError } from '@/lib/api-response';
+import { purgeExpiredLinksMaybe } from '@/lib/cleanup';
 
 export async function GET(req: NextRequest) {
   try {
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'برای مشاهده لینک‌ها وارد حساب شوید.' }, { status: 401 });
     }
     const sql = await ensureSchema();
+    await purgeExpiredLinksMaybe(sql);
     const rows = await sql`
       SELECT *
       FROM links

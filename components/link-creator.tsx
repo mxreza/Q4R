@@ -817,6 +817,11 @@ export function LinkCreator({
                   );
                 })}
               </div>
+              {expiration !== 'never' && (
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  لینک‌های منقضی‌شده ۱ ماه پس از تاریخ انقضا به‌طور خودکار به همراه آمارشان حذف می‌شوند.
+                </p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

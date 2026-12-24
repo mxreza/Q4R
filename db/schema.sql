@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS links (
 CREATE INDEX IF NOT EXISTS idx_links_owner_created ON links (owner_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_links_created ON links (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_links_batch_id ON links (batch_id);
+CREATE INDEX IF NOT EXISTS idx_links_expires_at ON links (expires_at) WHERE expires_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS link_utms (
   id TEXT NOT NULL,
