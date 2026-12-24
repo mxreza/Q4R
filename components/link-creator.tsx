@@ -10,6 +10,8 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Hash,
+  Layers,
   Lock,
   QrCode,
   Tag,
@@ -25,6 +27,7 @@ import {
   computeExpiresAt,
   formatDisplayShortUrl,
   formatDisplayShortUrlWithUtm,
+  formatNumberFa,
   formatPersianDateTime,
   formatShortUrl,
   formatShortUrlWithUtm,
@@ -34,12 +37,20 @@ import {
   sanitizeSlugInput,
   validateSlug,
   type ExpirationPreset,
+  type ShortLink,
   type UtmProfileInput,
 } from '@/lib/link-utils';
-import { checkSlugAvailable, createShortLink } from '@/lib/link-service';
+import {
+  checkSlugAvailable,
+  createBulkShortLinks,
+  createShortLink,
+} from '@/lib/link-service';
 import { getFriendlyErrorMessage } from '@/lib/firestore-errors';
 import AiGlowBorder, { type AiGlowBorderState } from '@/components/ui/honest-ai-glow-border';
 import { createEmptyUtmProfile, UtmProfilesEditor } from './utm-profiles-editor';
+import { BulkResultCard } from './bulk-result-card';
+
+const BULK_COUNT_PRESETS = [5, 10, 25, 50, 100];
 
 interface LinkCreatorProps {
   ownerId: string | null;
@@ -104,6 +115,8 @@ export function LinkCreator({
   const [showSlug, setShowSlug] = useState(false);
   const [showExpiration, setShowExpiration] = useState(false);
   const [showUtm, setShowUtm] = useState(false);
+  const [isBulk, setIsBulk] = useState(false);
+  const [bulkCount, setBulkCount] = useState(10);
 
   const [expiration, setExpiration] = useState<ExpirationPreset>('30d');
   const [isPasswordProtected, setIsPasswordProtected] = useState(false);
@@ -114,6 +127,11 @@ export function LinkCreator({
   const [utmProfiles, setUtmProfiles] = useState<UtmProfileInput[]>(() => [
     createEmptyUtmProfile(),
   ]);
+  const [bulkUtmSource, setBulkUtmSource] = useState('');
+  const [bulkUtmMedium, setBulkUtmMedium] = useState('');
+  const [bulkUtmCampaign, setBulkUtmCampaign] = useState('');
+  const [bulkUtmContent, setBulkUtmContent] = useState('');
+  const [autoUtmContent, setAutoUtmContent] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -125,6 +143,7 @@ export function LinkCreator({
     expiresAt: Date | null;
     utmProfiles: UtmProfileInput[];
   } | null>(null);
+  const [batchResult, setBatchResult] = useState<{ links: ShortLink[]; prefix: string } | null>(null);
   const [copiedCreated, setCopiedCreated] = useState(false);
   const [copiedUtmId, setCopiedUtmId] = useState<string | null>(null);
 
@@ -132,8 +151,14 @@ export function LinkCreator({
     () => (showSlug ? sanitizeSlugInput(slug) : ''),
     [showSlug, slug]
   );
+  const previewBulkPrefix = previewSlug.slice(0, 16);
 
   const handleCheckSlug = async (val: string) => {
+    if (isBulk) {
+      setSlugStatus('idle');
+      setSlugMessage(null);
+      return;
+    }
     const cleaned = sanitizeSlugInput(val);
     if (!cleaned) {
       setSlugStatus('idle');
@@ -189,6 +214,69 @@ export function LinkCreator({
       return;
     }
 
+    if (isPasswordProtected && password.trim().length < 4) {
+      setFormError('رمز عبور باید حداقل ۴ کاراکتر باشد.');
+      return;
+    }
+
+    if (isBulk) {
+      const safeCount = Math.floor(Number(bulkCount));
+      if (!Number.isFinite(safeCount) || safeCount < 2 || safeCount > 200) {
+        setFormError('تعداد لینک باید بین ۲ تا ۲۰۰ عدد باشد.');
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        let activeOwnerId = ownerId;
+        if (!activeOwnerId) {
+          activeOwnerId = await onRequireAuth();
+          if (!activeOwnerId) return;
+        }
+
+        try {
+          const guardRes = await fetch('/api/links/guard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: validUrl, slug: previewBulkPrefix || 'bulkcheck' }),
+          });
+          if (guardRes.status === 429 || guardRes.status === 400) {
+            const guardData = (await guardRes.json().catch(() => null)) as { error?: string } | null;
+            setFormError(guardData?.error || 'آدرس مقصد معتبر نیست یا تعداد درخواست‌ها زیاد است.');
+            return;
+          }
+        } catch {
+          // Fail open if guard endpoint is transiently unreachable
+        }
+
+        const expiresAt = computeExpiresAt(expiration);
+        const result = await createBulkShortLinks({
+          originalUrl: validUrl,
+          count: safeCount,
+          slugPrefix: showSlug ? previewBulkPrefix : '',
+          titlePrefix: showSlug ? title.trim() : '',
+          isPasswordProtected,
+          password: password.trim(),
+          passwordHint,
+          expiresAt,
+          utmSource: showUtm ? bulkUtmSource.trim() : '',
+          utmMedium: showUtm ? bulkUtmMedium.trim() : '',
+          utmCampaign: showUtm ? bulkUtmCampaign.trim() : '',
+          utmContent: showUtm ? bulkUtmContent.trim() : '',
+          autoUtmContent: showUtm && autoUtmContent,
+        });
+
+        setLastCreated(null);
+        setBatchResult({ links: result.links, prefix: showSlug ? previewBulkPrefix : '' });
+        await onCreated('', activeOwnerId);
+      } catch (error) {
+        setFormError(getFriendlyErrorMessage(error));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     let finalSlug = showSlug ? sanitizeSlugInput(slug) : '';
     if (!finalSlug) {
       finalSlug = generateRandomSlug(6);
@@ -201,11 +289,6 @@ export function LinkCreator({
       setSlugStatus('invalid');
       setSlugMessage(slugError);
       setFormError(slugError);
-      return;
-    }
-
-    if (isPasswordProtected && password.trim().length < 4) {
-      setFormError('رمز عبور باید حداقل ۴ کاراکتر باشد.');
       return;
     }
 
@@ -275,6 +358,7 @@ export function LinkCreator({
 
       const createdFinalUrl = buildFinalUrlWithUtm(validUrl, savedProfiles[0] ?? primaryUtm);
 
+      setBatchResult(null);
       setLastCreated({
         slug: finalSlug,
         title: cleanTitle,
@@ -305,6 +389,8 @@ export function LinkCreator({
       setSubmitting(false);
     }
   };
+
+  const displayBulkCount = Math.max(2, Math.min(200, Math.floor(Number(bulkCount) || 2)));
 
   return (
     <div className="w-full max-w-3xl mx-auto">
@@ -363,26 +449,38 @@ export function LinkCreator({
               disabled={submitting || signingIn}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              {(submitting || signingIn) && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{signingIn ? 'ورود...' : submitting ? '...' : 'کوتاه کن'}</span>
+              {submitting || signingIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isBulk ? (
+                <Layers className="w-4 h-4" />
+              ) : null}
+              <span>
+                {signingIn
+                  ? 'ورود...'
+                  : submitting
+                    ? '...'
+                    : isBulk
+                      ? `ساخت ${formatNumberFa(displayBulkCount)} لینک`
+                      : 'کوتاه کن'}
+              </span>
             </button>
           </div>
         </AiGlowBorder>
 
-        {/* Primary options bar: آدرس دلخواه / رمزدار / UTM / انقضا */}
-        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 grid grid-cols-2 md:grid-cols-4 gap-px">
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
+        {/* Primary 5-item options bar: آدرس دلخواه / رمزدار / UTM / گروهی / انقضا */}
+        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 grid grid-cols-2 md:grid-cols-5 gap-px">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-custom-slug"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Link2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
-              <span>آدرس دلخواه</span>
+              <Link2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+              <span>{isBulk ? 'پیشوند' : 'آدرس دلخواه'}</span>
             </label>
             <SwitchToggle
               id="switch-custom-slug"
               checked={showSlug}
-              label="فعال‌سازی آدرس دلخواه"
+              label={isBulk ? 'فعال‌سازی پیشوند و عنوان' : 'فعال‌سازی آدرس دلخواه'}
               onChange={() => {
                 setShowSlug((prev) => {
                   const next = !prev;
@@ -397,12 +495,12 @@ export function LinkCreator({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-password"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
               <span>رمزدار</span>
             </label>
             <SwitchToggle
@@ -423,12 +521,12 @@ export function LinkCreator({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 bg-white dark:bg-[#111827] min-w-0">
             <label
               htmlFor="switch-utm"
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap truncate"
             >
-              <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Tag className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
               <span>UTM</span>
             </label>
             <SwitchToggle
@@ -439,33 +537,122 @@ export function LinkCreator({
             />
           </div>
 
+          <div
+            className={`flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 min-w-0 transition-colors ${
+              isBulk ? 'bg-blue-50/70 dark:bg-blue-500/10' : 'bg-white dark:bg-[#111827]'
+            }`}
+          >
+            <label
+              htmlFor="switch-bulk"
+              className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium cursor-pointer select-none whitespace-nowrap truncate ${
+                isBulk ? 'text-blue-700 dark:text-blue-300' : 'text-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <Layers
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isBulk ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
+                }`}
+              />
+              <span>گروهی</span>
+            </label>
+            <SwitchToggle
+              id="switch-bulk"
+              checked={isBulk}
+              label="فعال‌سازی ساخت گروهی"
+              onChange={() => {
+                setIsBulk((prev) => {
+                  const next = !prev;
+                  setSlugStatus('idle');
+                  setSlugMessage(null);
+                  setFormError(null);
+                  return next;
+                });
+              }}
+            />
+          </div>
+
           <button
             type="button"
             onClick={() => setShowExpiration((v) => !v)}
             aria-expanded={showExpiration}
-            className={`w-full flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-[11px] sm:text-[13px] font-medium transition-colors whitespace-nowrap min-w-0 ${
+            className={`col-span-2 md:col-span-1 w-full flex items-center justify-between gap-1.5 px-2.5 sm:px-3 py-2.5 sm:py-3 text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap min-w-0 ${
               showExpiration
                 ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
                 : 'bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#182030]'
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 sm:gap-2 truncate">
+            <span className="inline-flex items-center gap-1.5 truncate">
               <Clock
-                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   showExpiration ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
                 }`}
               />
               <span>انقضا: {getExpirationPresetLabel(expiration)}</span>
             </span>
             <ChevronDown
-              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform ${
+              className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                 showExpiration ? 'rotate-180 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
               }`}
             />
           </button>
         </div>
 
-        {/* Custom Slug & optional title */}
+        {/* Bulk count selector panel */}
+        <AnimatePresence initial={false}>
+          {isBulk && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+              className="p-4 bg-white dark:bg-[#111827] border border-blue-200/80 dark:border-blue-900/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2">
+                <Hash className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <div>
+                  <p className="text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-200">
+                    تعداد لینک کوتاه (خروجی اکسل / CSV)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    برای این لینک مقصد، بین ۲ تا ۲۰۰ لینک کوتاه یکتا ساخته می‌شود
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {BULK_COUNT_PRESETS.map((preset) => {
+                  const active = Number(bulkCount) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setBulkCount(preset)}
+                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-slate-50 dark:bg-[#0f1623] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
+                      }`}
+                    >
+                      {formatNumberFa(preset)}
+                    </button>
+                  );
+                })}
+                <input
+                  type="number"
+                  min={2}
+                  max={200}
+                  dir="ltr"
+                  value={bulkCount}
+                  onChange={(e) => setBulkCount(Number(e.target.value))}
+                  aria-label="تعداد دلخواه"
+                  className="w-16 px-2 py-1.5 text-xs font-mono text-center text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Custom Slug / Prefix & optional title */}
         <AnimatePresence initial={false}>
           {showSlug && (
             <motion.div
@@ -487,19 +674,26 @@ export function LinkCreator({
                     type="text"
                     value={slug}
                     onChange={(e) => {
-                      setSlug(sanitizeSlugInput(e.target.value));
+                      const next = sanitizeSlugInput(e.target.value);
+                      setSlug(isBulk ? next.slice(0, 16) : next);
                       setSlugStatus('idle');
                       setSlugMessage(null);
                     }}
                     onBlur={() => {
-                      if (slug) void handleCheckSlug(slug);
+                      if (!isBulk && slug) void handleCheckSlug(slug);
                     }}
-                    placeholder="custom"
-                    maxLength={FIELD_LIMITS.slugMax}
+                    placeholder={isBulk ? 'camp' : 'custom'}
+                    maxLength={isBulk ? 16 : FIELD_LIMITS.slugMax}
                     className="flex-1 min-w-0 px-3 py-2 text-sm font-mono text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none"
                   />
                 </div>
-                {slugMessage && (
+                {isBulk ? (
+                  <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1 px-1 text-right">
+                    {previewBulkPrefix
+                      ? `${SHORT_DOMAIN}/${previewBulkPrefix}-xxxxx`
+                      : `${SHORT_DOMAIN}/xxxxxx`}
+                  </p>
+                ) : slugMessage ? (
                   <p
                     className={`text-[11px] mt-1 px-1 flex items-center gap-1 ${
                       slugStatus === 'available'
@@ -512,17 +706,24 @@ export function LinkCreator({
                     {slugStatus === 'checking' && <Loader2 className="w-3 h-3 animate-spin" />}
                     <span>{slugMessage}</span>
                   </p>
-                )}
+                ) : null}
               </div>
 
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="عنوان یادآور (اختیاری)"
-                maxLength={FIELD_LIMITS.titleMax}
-                className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors self-start"
-              />
+              <div>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isBulk ? 'پیشوند عنوان (مثلاً: کمپین نوروز)' : 'عنوان یادآور (اختیاری)'}
+                  maxLength={isBulk ? FIELD_LIMITS.titleMax - 10 : FIELD_LIMITS.titleMax}
+                  className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none transition-colors self-start"
+                />
+                {isBulk && title.trim() && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 px-1">
+                    به‌صورت «{title.trim()} #1»، «{title.trim()} #2» ... ذخیره می‌شود
+                  </p>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -543,7 +744,7 @@ export function LinkCreator({
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="رمز عبور (حداقل ۴ کاراکتر)"
+                  placeholder={isBulk ? 'رمز عبور مشترک (حداقل ۴ کاراکتر)' : 'رمز عبور (حداقل ۴ کاراکتر)'}
                   className="w-full pl-9 pr-3 py-2 text-sm font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
                 />
                 <button
@@ -580,7 +781,7 @@ export function LinkCreator({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                  مدت زمان انقضای لینک
+                  {isBulk ? 'مدت زمان انقضای تمام لینک‌های این گروه' : 'مدت زمان انقضای لینک'}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   {expiration === 'never'
@@ -622,20 +823,76 @@ export function LinkCreator({
               transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
               className="p-4 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl space-y-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                  پارامترهای UTM (امکان تعریف چند نسخه برای هر لینک)
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  هر نسخه یک لینک اختصاصی <span dir="ltr" className="font-mono">?u=...</span> می‌گیرد
-                </span>
-              </div>
-              <UtmProfilesEditor
-                profiles={utmProfiles}
-                onChange={setUtmProfiles}
-                originalUrl={originalUrl}
-                slug={previewSlug}
-              />
+              {isBulk ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={bulkUtmSource}
+                      onChange={(e) => setBulkUtmSource(e.target.value)}
+                      placeholder="utm_source (مثلاً flyer)"
+                      maxLength={FIELD_LIMITS.utmSourceMax}
+                      className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={bulkUtmMedium}
+                      onChange={(e) => setBulkUtmMedium(e.target.value)}
+                      placeholder="utm_medium (مثلاً qr)"
+                      maxLength={FIELD_LIMITS.utmMediumMax}
+                      className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={bulkUtmCampaign}
+                      onChange={(e) => setBulkUtmCampaign(e.target.value)}
+                      placeholder="utm_campaign (مثلاً norouz)"
+                      maxLength={FIELD_LIMITS.utmCampaignMax}
+                      className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={bulkUtmContent}
+                      onChange={(e) => setBulkUtmContent(e.target.value)}
+                      placeholder={autoUtmContent ? 'پیشوند utm_content (مثلاً card)' : 'utm_content'}
+                      maxLength={FIELD_LIMITS.utmContentMax - 8}
+                      className="px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0f1623] border border-slate-300 dark:border-slate-700 rounded-lg focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={autoUtmContent}
+                      onChange={(e) => setAutoUtmContent(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-600"
+                    />
+                    <span>
+                      شماره‌گذاری خودکار <span dir="ltr" className="font-mono">utm_content</span> ({bulkUtmContent.trim() || 'link'}-1، {bulkUtmContent.trim() || 'link'}-2، ...)
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                      پارامترهای UTM (امکان تعریف چند نسخه برای هر لینک)
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      هر نسخه یک لینک اختصاصی <span dir="ltr" className="font-mono">?u=...</span> می‌گیرد
+                    </span>
+                  </div>
+                  <UtmProfilesEditor
+                    profiles={utmProfiles}
+                    onChange={setUtmProfiles}
+                    originalUrl={originalUrl}
+                    slug={previewSlug}
+                  />
+                </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -648,7 +905,14 @@ export function LinkCreator({
         )}
       </form>
 
-      {/* Created Link Result */}
+      {/* Created Bulk Batch Result */}
+      <AnimatePresence>
+        {batchResult && batchResult.links.length > 0 && (
+          <BulkResultCard links={batchResult.links} filePrefix={batchResult.prefix} />
+        )}
+      </AnimatePresence>
+
+      {/* Created Single Link Result */}
       <AnimatePresence>
         {lastCreated && (
           <motion.div

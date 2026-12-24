@@ -110,6 +110,51 @@ export async function createShortLink(
   return data.savedProfiles ?? [];
 }
 
+export interface BulkLinksInput {
+  originalUrl: string;
+  count: number;
+  slugPrefix?: string;
+  titlePrefix?: string;
+  isPasswordProtected: boolean;
+  password: string;
+  passwordHint: string;
+  expiresAt: Date | null;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmTerm?: string;
+  utmContent?: string;
+  autoUtmContent?: boolean;
+}
+
+export async function createBulkShortLinks(
+  input: BulkLinksInput
+): Promise<{ links: ShortLink[]; count: number }> {
+  const data = await apiJson<{ links: ShortLink[]; count: number }>('/api/links/bulk', {
+    method: 'POST',
+    body: JSON.stringify({
+      originalUrl: input.originalUrl,
+      count: input.count,
+      slugPrefix: input.slugPrefix ?? '',
+      titlePrefix: input.titlePrefix ?? '',
+      isPasswordProtected: input.isPasswordProtected,
+      password: input.password,
+      passwordHint: input.passwordHint,
+      expiresAt: input.expiresAt ? input.expiresAt.toISOString() : null,
+      utmSource: input.utmSource ?? '',
+      utmMedium: input.utmMedium ?? '',
+      utmCampaign: input.utmCampaign ?? '',
+      utmTerm: input.utmTerm ?? '',
+      utmContent: input.utmContent ?? '',
+      autoUtmContent: Boolean(input.autoUtmContent),
+    }),
+  });
+  return {
+    links: data.links ?? [],
+    count: Number(data.count ?? data.links?.length ?? 0),
+  };
+}
+
 export async function saveLinkUtms(
   slug: string,
   _originalUrl: string,
