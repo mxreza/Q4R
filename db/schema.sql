@@ -47,12 +47,15 @@ CREATE TABLE IF NOT EXISTS links (
   password_hash TEXT,
   password_hint TEXT NOT NULL DEFAULT '',
   expires_at TIMESTAMPTZ,
+  batch_id TEXT,
+  batch_label TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_links_owner_created ON links (owner_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_links_created ON links (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_links_batch_id ON links (batch_id);
 
 CREATE TABLE IF NOT EXISTS link_utms (
   id TEXT NOT NULL,

@@ -40,6 +40,20 @@ export async function fetchAllLinks(_ownerId?: string): Promise<ShortLink[]> {
   return data.links ?? [];
 }
 
+export async function fetchAllLinksWithCounts(_ownerId?: string): Promise<{
+  links: ShortLink[];
+  clickCounts: Record<string, number>;
+}> {
+  void _ownerId;
+  const data = await apiJson<{ links: ShortLink[]; clickCounts?: Record<string, number> }>(
+    '/api/links'
+  );
+  return {
+    links: data.links ?? [],
+    clickCounts: data.clickCounts ?? {},
+  };
+}
+
 export async function fetchLinkUtms(slug: string): Promise<UtmProfile[]> {
   const data = await apiJson<{ utms: UtmProfile[] }>(
     `/api/links/${encodeURIComponent(slug)}/utms`
@@ -129,8 +143,13 @@ export interface BulkLinksInput {
 
 export async function createBulkShortLinks(
   input: BulkLinksInput
-): Promise<{ links: ShortLink[]; count: number }> {
-  const data = await apiJson<{ links: ShortLink[]; count: number }>('/api/links/bulk', {
+): Promise<{ links: ShortLink[]; count: number; batchId: string; batchLabel: string }> {
+  const data = await apiJson<{
+    links: ShortLink[];
+    count: number;
+    batchId?: string;
+    batchLabel?: string;
+  }>('/api/links/bulk', {
     method: 'POST',
     body: JSON.stringify({
       originalUrl: input.originalUrl,
@@ -152,7 +171,49 @@ export async function createBulkShortLinks(
   return {
     links: data.links ?? [],
     count: Number(data.count ?? data.links?.length ?? 0),
+    batchId: data.batchId ?? '',
+    batchLabel: data.batchLabel ?? '',
   };
+}
+
+export interface BatchBreakdownItem {
+  label: string;
+  count: number;
+}
+
+export interface BatchReportData {
+  batch: {
+    batchId: string;
+    batchLabel: string;
+    originalUrl: string;
+    linkCount: number;
+    totalClicks: number;
+    clickedLinksCount: number;
+    isPasswordProtected: boolean;
+    expiresAt: string | null;
+    createdAt: string | null;
+    utmSource: string;
+    utmMedium: string;
+    utmCampaign: string;
+  };
+  links: ShortLink[];
+  clickCounts: Record<string, number>;
+  timeline: { dayKey: string; count: number }[];
+  devices: BatchBreakdownItem[];
+  browsers: BatchBreakdownItem[];
+  os: BatchBreakdownItem[];
+  referrers: BatchBreakdownItem[];
+}
+
+export async function fetchBatchReport(batchId: string): Promise<BatchReportData> {
+  return apiJson<BatchReportData>(`/api/batches/${encodeURIComponent(batchId)}`);
+}
+
+export async function deleteBatch(batchId: string): Promise<{ ok: boolean; deletedCount: number }> {
+  return apiJson<{ ok: boolean; deletedCount: number }>(
+    `/api/batches/${encodeURIComponent(batchId)}`,
+    { method: 'DELETE' }
+  );
 }
 
 export async function saveLinkUtms(

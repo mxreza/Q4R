@@ -23,10 +23,23 @@ export async function GET(req: NextRequest) {
       FROM links
       WHERE owner_id = ${user.uid}
       ORDER BY created_at DESC
-      LIMIT 500
+      LIMIT 1000
     `;
+    const countRows = await sql`
+      SELECT c.slug, COUNT(*)::int AS cnt
+      FROM clicks c
+      INNER JOIN links l ON l.slug = c.slug
+      WHERE l.owner_id = ${user.uid}
+      GROUP BY c.slug
+    `;
+    const clickCounts: Record<string, number> = {};
+    for (const r of countRows) {
+      const row = r as Record<string, unknown>;
+      clickCounts[String(row.slug)] = Number(row.cnt ?? 0);
+    }
     return NextResponse.json({
       links: rows.map((r) => mapLinkRow(r as Record<string, unknown>)),
+      clickCounts,
     });
   } catch (error) {
     return handleApiError(error, 'دریافت لینک‌ها انجام نشد.');

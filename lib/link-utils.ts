@@ -46,6 +46,7 @@ export const RESERVED_SLUGS = new Set([
   'reset-password',
   'forgot-password',
   'dashboard',
+  'batches',
   'settings',
   'analytics',
   'about',
@@ -121,6 +122,8 @@ export interface ShortLink extends UtmParams {
   unlockDocId?: string;
   passwordHint: string;
   expiresAt?: DateValue;
+  batchId?: string | null;
+  batchLabel?: string;
   createdAt: DateValue;
   updatedAt: DateValue;
 }

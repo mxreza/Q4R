@@ -135,6 +135,8 @@ export async function POST(req: NextRequest) {
 
     // Hash password once per batch to avoid expensive repeated scrypt work
     const passwordHash = isPasswordProtected ? hashPassword(rawPassword) : null;
+    const batchId = crypto.randomBytes(6).toString('hex');
+    const batchLabel = (titlePrefix || slugPrefix || '').trim().slice(0, FIELD_LIMITS.titleMax);
     const sql = await ensureSchema();
 
     const createdRows: Record<string, unknown>[] = [];
@@ -183,7 +185,8 @@ export async function POST(req: NextRequest) {
         INSERT INTO links (
           slug, owner_id, title, original_url, final_url,
           utm_source, utm_medium, utm_campaign, utm_term, utm_content,
-          utm_count, is_pinned, is_password_protected, password_hash, password_hint, expires_at
+          utm_count, is_pinned, is_password_protected, password_hash, password_hint, expires_at,
+          batch_id, batch_label
         )
         SELECT
           s.slug,
@@ -201,7 +204,9 @@ export async function POST(req: NextRequest) {
           ${isPasswordProtected},
           ${passwordHash},
           ${isPasswordProtected ? passwordHint : ''},
-          ${expiresAtIso}::timestamptz
+          ${expiresAtIso}::timestamptz,
+          ${batchId},
+          ${batchLabel}
         FROM UNNEST(
           ${batchSlugs}::text[],
           ${batchTitles}::text[],
@@ -228,6 +233,8 @@ export async function POST(req: NextRequest) {
       {
         links: createdRows.map((row) => mapLinkRow(row)),
         count: createdRows.length,
+        batchId,
+        batchLabel,
       },
       { status: 201 }
     );

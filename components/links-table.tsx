@@ -1,14 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   BarChart3,
   Check,
   ChevronDown,
   Clock,
   Copy,
+  Download,
   ExternalLink,
+  FileSpreadsheet,
+  Layers,
   Link2,
+  Loader2,
   Lock,
   Pencil,
   Pin,
@@ -16,6 +21,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
+import { downloadLinksCsv, downloadLinksExcel } from '@/lib/export-links';
 import {
   extractDomain,
   formatDisplayShortUrl,
@@ -30,8 +36,26 @@ import {
 } from '@/lib/link-utils';
 import { InlineQr } from './inline-qr';
 
-export type LinkFilter = 'all' | 'pinned' | 'protected' | 'expired' | 'utm';
+export type LinkFilter = 'all' | 'batch' | 'pinned' | 'protected' | 'expired' | 'utm';
 export type LinkSort = 'pinned_newest' | 'most_clicks' | 'oldest';
+
+export interface LinkBatchGroup {
+  batchId: string;
+  batchLabel: string;
+  originalUrl: string;
+  links: ShortLink[];
+  totalClicks: number;
+  isPasswordProtected: boolean;
+  expiresAt: ShortLink['expiresAt'];
+  createdAt: ShortLink['createdAt'];
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+}
+
+type DisplayEntry =
+  | { kind: 'single'; sortMs: number; clicks: number; isPinned: boolean; link: ShortLink }
+  | { kind: 'batch'; sortMs: number; clicks: number; isPinned: boolean; batch: LinkBatchGroup };
 
 interface LinksTableProps {
   links: ShortLink[];
@@ -44,10 +68,12 @@ interface LinksTableProps {
   onOpenUtmManager: (link: ShortLink) => void;
   onEdit: (link: ShortLink) => void;
   onDelete: (link: ShortLink) => void;
+  onDeleteBatch: (batch: LinkBatchGroup) => void;
 }
 
 const FILTER_TABS: { id: LinkFilter; label: string }[] = [
   { id: 'all', label: 'همه' },
+  { id: 'batch', label: 'گروهی' },
   { id: 'pinned', label: 'پین‌شده' },
   { id: 'protected', label: 'رمزدار' },
   { id: 'expired', label: 'منقضی' },
@@ -79,11 +105,14 @@ export function LinksTable({
   onOpenUtmManager,
   onEdit,
   onDelete,
+  onDeleteBatch,
 }: LinksTableProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<LinkFilter>('all');
   const [sort, setSort] = useState<LinkSort>('pinned_newest');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [copiedBatchId, setCopiedBatchId] = useState<string | null>(null);
+  const [exportingBatchId, setExportingBatchId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -91,41 +120,111 @@ export function LinksTable({
     return () => window.clearInterval(id);
   }, []);
 
-  const filteredLinks = useMemo(() => {
+  const entries = useMemo<DisplayEntry[]>(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = links.filter((item) => {
-      if (filter === 'pinned' && !item.isPinned) return false;
-      if (filter === 'protected' && !item.isPasswordProtected) return false;
-      if (filter === 'expired' && !isLinkExpired(item.expiresAt, nowMs)) return false;
-      if (filter === 'utm' && !hasAnyUtm(item) && !(item.utmCount && item.utmCount > 0)) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        item.slug.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.originalUrl.toLowerCase().includes(q) ||
-        item.utmCampaign.toLowerCase().includes(q) ||
-        item.utmSource.toLowerCase().includes(q)
-      );
-    });
+    const batchMap = new Map<string, ShortLink[]>();
+    const singles: ShortLink[] = [];
 
-    return [...list].sort((a, b) => {
+    for (const item of links) {
+      if (item.batchId && item.batchId.trim()) {
+        const key = item.batchId.trim();
+        const arr = batchMap.get(key);
+        if (arr) arr.push(item);
+        else batchMap.set(key, [item]);
+      } else {
+        singles.push(item);
+      }
+    }
+
+    const out: DisplayEntry[] = [];
+
+    for (const [batchId, groupLinks] of batchMap.entries()) {
+      const sample = groupLinks[0];
+      const totalClicks = groupLinks.reduce((sum, l) => sum + (clickCounts[l.slug] ?? 0), 0);
+      const batchExpired = isLinkExpired(sample.expiresAt, nowMs);
+      const batchHasUtm =
+        Boolean(sample.utmSource || sample.utmMedium || sample.utmCampaign) ||
+        groupLinks.some((l) => hasAnyUtm(l));
+
+      if (filter === 'pinned') continue;
+      if (filter === 'protected' && !sample.isPasswordProtected) continue;
+      if (filter === 'expired' && !batchExpired) continue;
+      if (filter === 'utm' && !batchHasUtm) continue;
+
+      if (q) {
+        const matchesBatch =
+          (sample.batchLabel || '').toLowerCase().includes(q) ||
+          sample.originalUrl.toLowerCase().includes(q) ||
+          batchId.toLowerCase().includes(q) ||
+          groupLinks.some(
+            (l) =>
+              l.slug.toLowerCase().includes(q) ||
+              l.title.toLowerCase().includes(q) ||
+              l.utmCampaign.toLowerCase().includes(q) ||
+              l.utmSource.toLowerCase().includes(q)
+          );
+        if (!matchesBatch) continue;
+      }
+
+      const newestMs = Math.max(...groupLinks.map((l) => toMillisSafe(l.createdAt) ?? 0));
+      out.push({
+        kind: 'batch',
+        sortMs: newestMs,
+        clicks: totalClicks,
+        isPinned: false,
+        batch: {
+          batchId,
+          batchLabel: sample.batchLabel || '',
+          originalUrl: sample.originalUrl,
+          links: groupLinks,
+          totalClicks,
+          isPasswordProtected: sample.isPasswordProtected,
+          expiresAt: sample.expiresAt,
+          createdAt: sample.createdAt,
+          utmSource: sample.utmSource,
+          utmMedium: sample.utmMedium,
+          utmCampaign: sample.utmCampaign,
+        },
+      });
+    }
+
+    if (filter !== 'batch') {
+      for (const item of singles) {
+        if (filter === 'pinned' && !item.isPinned) continue;
+        if (filter === 'protected' && !item.isPasswordProtected) continue;
+        if (filter === 'expired' && !isLinkExpired(item.expiresAt, nowMs)) continue;
+        if (filter === 'utm' && !hasAnyUtm(item) && !(item.utmCount && item.utmCount > 0)) {
+          continue;
+        }
+        if (q) {
+          const matches =
+            item.slug.toLowerCase().includes(q) ||
+            item.title.toLowerCase().includes(q) ||
+            item.originalUrl.toLowerCase().includes(q) ||
+            item.utmCampaign.toLowerCase().includes(q) ||
+            item.utmSource.toLowerCase().includes(q);
+          if (!matches) continue;
+        }
+        out.push({
+          kind: 'single',
+          sortMs: toMillisSafe(item.createdAt) ?? 0,
+          clicks: clickCounts[item.slug] ?? 0,
+          isPinned: item.isPinned,
+          link: item,
+        });
+      }
+    }
+
+    return out.sort((a, b) => {
       if (sort === 'pinned_newest') {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-        const ta = toMillisSafe(a.createdAt) ?? 0;
-        const tb = toMillisSafe(b.createdAt) ?? 0;
-        return tb - ta;
+        return b.sortMs - a.sortMs;
       }
       if (sort === 'most_clicks') {
-        const ca = clickCounts[a.slug] ?? 0;
-        const cb = clickCounts[b.slug] ?? 0;
-        if (cb !== ca) return cb - ca;
-        return a.isPinned === b.isPinned ? 0 : a.isPinned ? -1 : 1;
+        if (b.clicks !== a.clicks) return b.clicks - a.clicks;
+        return a.isPinned === b.isPinned ? b.sortMs - a.sortMs : a.isPinned ? -1 : 1;
       }
-      const ta = toMillisSafe(a.createdAt) ?? 0;
-      const tb = toMillisSafe(b.createdAt) ?? 0;
-      return ta - tb;
+      return a.sortMs - b.sortMs;
     });
   }, [links, searchQuery, filter, sort, clickCounts, nowMs]);
 
@@ -137,6 +236,37 @@ export function LinksTable({
     } catch {
       // ignore clipboard errors
     }
+  };
+
+  const handleCopyBatchAll = async (batch: LinkBatchGroup) => {
+    try {
+      await navigator.clipboard.writeText(
+        batch.links.map((item) => formatShortUrl(item.slug)).join('\n')
+      );
+      setCopiedBatchId(batch.batchId);
+      setTimeout(() => setCopiedBatchId((prev) => (prev === batch.batchId ? null : prev)), 1600);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleExportBatchExcel = async (batch: LinkBatchGroup) => {
+    setExportingBatchId(batch.batchId);
+    try {
+      const base = batch.batchLabel
+        ? `q4r-${batch.batchLabel.replace(/\s+/g, '-')}`
+        : `q4r-batch-${batch.batchId}`;
+      await downloadLinksExcel(batch.links, base);
+    } finally {
+      setExportingBatchId((curr) => (curr === batch.batchId ? null : curr));
+    }
+  };
+
+  const handleExportBatchCsv = (batch: LinkBatchGroup) => {
+    const base = batch.batchLabel
+      ? `q4r-${batch.batchLabel.replace(/\s+/g, '-')}`
+      : `q4r-batch-${batch.batchId}`;
+    downloadLinksCsv(batch.links, base);
   };
 
   return (
@@ -215,7 +345,7 @@ export function LinksTable({
             </div>
           ))}
         </div>
-      ) : filteredLinks.length === 0 ? (
+      ) : entries.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-[#111827]/70 py-12 px-6 text-center">
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {links.length === 0
@@ -225,7 +355,169 @@ export function LinksTable({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredLinks.map((link) => {
+          {entries.map((entry) => {
+            if (entry.kind === 'batch') {
+              const { batch } = entry;
+              const domain = extractDomain(batch.originalUrl);
+              const letter = (domain[0] || 'B').toUpperCase();
+              const expired = isLinkExpired(batch.expiresAt, nowMs);
+              const remainingLabel = formatRemainingTimeFa(batch.expiresAt, nowMs);
+              const isCopied = copiedBatchId === batch.batchId;
+              const isExporting = exportingBatchId === batch.batchId;
+              const hasUtm = Boolean(batch.utmSource || batch.utmMedium || batch.utmCampaign);
+
+              return (
+                <article
+                  key={`batch-${batch.batchId}`}
+                  className={`rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/25 dark:bg-blue-950/15 p-4 flex flex-col justify-between gap-3.5 transition-colors hover:border-blue-300 dark:hover:border-blue-800 ${
+                    expired ? 'opacity-75' : ''
+                  }`}
+                >
+                  <div className="space-y-2.5 min-w-0">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-blue-600/10 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-800/70 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                          <Layers className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/batches/${encodeURIComponent(batch.batchId)}`}
+                            className="text-sm font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors block truncate"
+                          >
+                            {batch.batchLabel ||
+                              `گروه ${formatNumberFa(batch.links.length)} لینک`}
+                          </Link>
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 mt-0.5 text-[10px] font-medium rounded bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 tabular-nums">
+                            {formatNumberFa(batch.links.length)} لینک
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-6 h-6 rounded-md text-[11px] font-semibold flex items-center justify-center shrink-0 ${getDomainBadgeColor(
+                          domain
+                        )}`}
+                        aria-hidden="true"
+                      >
+                        {letter}
+                      </span>
+                      <p
+                        dir="ltr"
+                        className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate min-w-0"
+                        title={batch.originalUrl}
+                      >
+                        {batch.originalUrl}
+                      </p>
+                    </div>
+
+                    {hasUtm && (
+                      <div className="flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 truncate">
+                        <Tag className="w-3 h-3 shrink-0" />
+                        <span dir="ltr" className="font-mono truncate">
+                          {[batch.utmSource, batch.utmMedium, batch.utmCampaign]
+                            .filter(Boolean)
+                            .join(' / ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {expired ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
+                        <Clock className="w-3 h-3" />
+                        <span>منقضی</span>
+                      </span>
+                    ) : batch.isPasswordProtected ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+                        <Lock className="w-3 h-3" />
+                        <span>رمزدار</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                        <Link2 className="w-3 h-3" />
+                        <span>فعال</span>
+                      </span>
+                    )}
+                    {!expired && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{remainingLabel ?? 'دائمی'}</span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{formatPersianDate(batch.createdAt)}</span>
+                  </div>
+
+                  <div className="pt-3 border-t border-blue-200/70 dark:border-blue-900/50 flex items-center justify-between gap-2">
+                    <Link
+                      href={`/batches/${encodeURIComponent(batch.batchId)}`}
+                      title="باز کردن صفحه گزارش گروه"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 border border-blue-200 dark:border-blue-800/70 rounded-lg transition-colors tabular-nums whitespace-nowrap"
+                    >
+                      <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{formatNumberFa(batch.totalClicks)} کلیک</span>
+                      <span className="opacity-50" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>گزارش</span>
+                    </Link>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isExporting}
+                        onClick={() => void handleExportBatchExcel(batch)}
+                        title="دانلود اکسل (.xlsx)"
+                        aria-label="دانلود اکسل"
+                        className="inline-flex items-center justify-center w-8 h-8 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        {isExporting ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExportBatchCsv(batch)}
+                        title="دانلود CSV"
+                        aria-label="دانلود CSV"
+                        className="inline-flex items-center justify-center w-8 h-8 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyBatchAll(batch)}
+                        title={isCopied ? 'کپی شد' : 'کپی همه لینک‌ها'}
+                        aria-label="کپی همه لینک‌ها"
+                        className="inline-flex items-center justify-center w-8 h-8 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                      >
+                        {isCopied ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteBatch(batch)}
+                        title="حذف کل گروه"
+                        aria-label="حذف کل گروه"
+                        className="inline-flex items-center justify-center w-8 h-8 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            }
+
+            const link = entry.link;
             const clicks = clickCounts[link.slug] ?? 0;
             const domain = extractDomain(link.originalUrl);
             const letter = (domain[0] || 'L').toUpperCase();
@@ -358,11 +650,16 @@ export function LinksTable({
                   <button
                     type="button"
                     onClick={() => onOpenReport(link)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors tabular-nums"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-500/15 border border-slate-200/80 dark:border-slate-700/70 hover:border-blue-200 dark:hover:border-blue-800/70 rounded-lg transition-colors tabular-nums whitespace-nowrap"
                     title="مشاهده گزارش کلیک"
+                    aria-label="مشاهده گزارش کلیک"
                   >
-                    <BarChart3 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    <BarChart3 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                     <span>{formatNumberFa(clicks)} کلیک</span>
+                    <span className="opacity-45" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-blue-600 dark:text-blue-400 font-semibold">گزارش</span>
                   </button>
 
                   <div className="flex items-center gap-0.5">

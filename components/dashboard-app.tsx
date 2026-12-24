@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { LinkCreator } from './link-creator';
-import { LinksTable } from './links-table';
+import { LinksTable, type LinkBatchGroup } from './links-table';
 import { OverallAnalytics } from './overall-analytics';
 import { QrModal } from './qr-modal';
 import { AnalyticsDrawer } from './analytics-drawer';
@@ -22,9 +22,9 @@ import { UtmManagerModal } from './utm-manager-modal';
 import { ThemeToggle } from './theme-toggle';
 import { useAuth } from './auth-provider';
 import {
+  deleteBatch,
   deleteShortLink,
-  fetchAllLinks,
-  fetchLinkClickCount,
+  fetchAllLinksWithCounts,
   togglePinLink,
 } from '@/lib/link-service';
 import {
@@ -67,6 +67,8 @@ export function DashboardApp() {
   const [editLink, setEditLink] = useState<ShortLink | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ShortLink | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteBatchTarget, setDeleteBatchTarget] = useState<LinkBatchGroup | null>(null);
+  const [deletingBatch, setDeletingBatch] = useState(false);
   const [clearCreatorSignal, setClearCreatorSignal] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -109,19 +111,9 @@ export function DashboardApp() {
     async (ownerId: string) => {
       setLoadingLinks(true);
       try {
-        const items = await fetchAllLinks(ownerId);
+        const { links: items, clickCounts: counts } = await fetchAllLinksWithCounts(ownerId);
         setLinks(items);
-        const countEntries = await Promise.all(
-          items.map(async (item) => {
-            try {
-              const count = await fetchLinkClickCount(item.slug);
-              return [item.slug, count] as const;
-            } catch {
-              return [item.slug, 0] as const;
-            }
-          })
-        );
-        setClickCounts(Object.fromEntries(countEntries));
+        setClickCounts(counts);
       } catch (error) {
         showToast(getFriendlyErrorMessage(error), 'error');
       } finally {
@@ -135,23 +127,11 @@ export function DashboardApp() {
     if (!authReady) return;
     if (!uid) return;
     let cancelled = false;
-    fetchAllLinks(uid)
-      .then(async (items) => {
+    fetchAllLinksWithCounts(uid)
+      .then(({ links: items, clickCounts: counts }) => {
         if (cancelled) return;
         setLinks(items);
-        const countEntries = await Promise.all(
-          items.map(async (item) => {
-            try {
-              const count = await fetchLinkClickCount(item.slug);
-              return [item.slug, count] as const;
-            } catch {
-              return [item.slug, 0] as const;
-            }
-          })
-        );
-        if (!cancelled) {
-          setClickCounts(Object.fromEntries(countEntries));
-        }
+        setClickCounts(counts);
       })
       .catch((error) => {
         if (!cancelled) {
@@ -220,6 +200,28 @@ export function DashboardApp() {
       showToast(getFriendlyErrorMessage(error), 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleConfirmDeleteBatch = async () => {
+    if (!deleteBatchTarget) return;
+    setDeletingBatch(true);
+    try {
+      await deleteBatch(deleteBatchTarget.batchId);
+      const removedBatchId = deleteBatchTarget.batchId;
+      const removedSlugs = new Set(deleteBatchTarget.links.map((l) => l.slug));
+      setLinks((prev) => prev.filter((item) => item.batchId !== removedBatchId));
+      setClickCounts((prev) => {
+        const next = { ...prev };
+        for (const s of removedSlugs) delete next[s];
+        return next;
+      });
+      setDeleteBatchTarget(null);
+      showToast('گروه لینک‌ها حذف شد');
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error');
+    } finally {
+      setDeletingBatch(false);
     }
   };
 
@@ -427,6 +429,7 @@ export function DashboardApp() {
                     onOpenUtmManager={(link) => setUtmLink(link)}
                     onEdit={(link) => setEditLink(link)}
                     onDelete={(link) => setDeleteTarget(link)}
+                    onDeleteBatch={(batch) => setDeleteBatchTarget(batch)}
                   />
                 ) : (
                   <section className="max-w-3xl mx-auto">
@@ -540,6 +543,63 @@ export function DashboardApp() {
         }}
         onConfirm={() => void handleConfirmDelete()}
       />
+
+      <AnimatePresence>
+        {deleteBatchTarget && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4"
+            onClick={() => {
+              if (!deletingBatch) setDeleteBatchTarget(null);
+            }}
+            dir="rtl"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 6 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xl space-y-4"
+            >
+              <div className="space-y-1.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  حذف کل گروه لینک‌ها
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  همه {formatNumberFa(deleteBatchTarget.links.length)} لینک داخل{' '}
+                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                    {deleteBatchTarget.batchLabel || 'این گروه'}
+                  </span>{' '}
+                  و آمار کلیک آن‌ها به‌طور کامل حذف می‌شوند.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingBatch}
+                  onClick={() => void handleConfirmDeleteBatch()}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-lg transition-colors"
+                >
+                  {deletingBatch && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>حذف کل گروه</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingBatch}
+                  onClick={() => setDeleteBatchTarget(null)}
+                  className="flex-1 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                >
+                  انصراف
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Toast */}
       <AnimatePresence>

@@ -44,6 +44,8 @@ export function mapLinkRow(row: Record<string, unknown>): ShortLink {
     isPasswordProtected: Boolean(row.is_password_protected),
     passwordHint: String(row.password_hint ?? ''),
     expiresAt: toIso(row.expires_at),
+    batchId: row.batch_id ? String(row.batch_id) : null,
+    batchLabel: String(row.batch_label ?? ''),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };

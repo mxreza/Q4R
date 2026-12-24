@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
+  BarChart3,
   Check,
   CheckCircle2,
   Copy,
@@ -22,9 +24,10 @@ import { downloadLinksCsv, downloadLinksExcel } from '@/lib/export-links';
 interface BulkResultCardProps {
   links: ShortLink[];
   filePrefix?: string;
+  batchId?: string;
 }
 
-export function BulkResultCard({ links, filePrefix = '' }: BulkResultCardProps) {
+export function BulkResultCard({ links, filePrefix = '', batchId = '' }: BulkResultCardProps) {
   const [exportingExcel, setExportingExcel] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -90,6 +93,15 @@ export function BulkResultCard({ links, filePrefix = '' }: BulkResultCardProps) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {batchId && (
+            <Link
+              href={`/batches/${encodeURIComponent(batchId)}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>مشاهده گزارش گروه</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => void handleDownloadExcel()}

@@ -143,7 +143,11 @@ export function LinkCreator({
     expiresAt: Date | null;
     utmProfiles: UtmProfileInput[];
   } | null>(null);
-  const [batchResult, setBatchResult] = useState<{ links: ShortLink[]; prefix: string } | null>(null);
+  const [batchResult, setBatchResult] = useState<{
+    links: ShortLink[];
+    prefix: string;
+    batchId: string;
+  } | null>(null);
   const [copiedCreated, setCopiedCreated] = useState(false);
   const [copiedUtmId, setCopiedUtmId] = useState<string | null>(null);
 
@@ -267,7 +271,11 @@ export function LinkCreator({
         });
 
         setLastCreated(null);
-        setBatchResult({ links: result.links, prefix: showSlug ? previewBulkPrefix : '' });
+        setBatchResult({
+          links: result.links,
+          prefix: showSlug ? previewBulkPrefix : '',
+          batchId: result.batchId,
+        });
         await onCreated('', activeOwnerId);
       } catch (error) {
         setFormError(getFriendlyErrorMessage(error));
@@ -908,7 +916,11 @@ export function LinkCreator({
       {/* Created Bulk Batch Result */}
       <AnimatePresence>
         {batchResult && batchResult.links.length > 0 && (
-          <BulkResultCard links={batchResult.links} filePrefix={batchResult.prefix} />
+          <BulkResultCard
+            links={batchResult.links}
+            filePrefix={batchResult.prefix}
+            batchId={batchResult.batchId}
+          />
         )}
       </AnimatePresence>
 
